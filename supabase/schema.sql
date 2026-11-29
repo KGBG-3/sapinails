@@ -93,6 +93,8 @@ create table if not exists public.appointments (
     where (status in ('pending', 'confirmed'))
 );
 alter table public.appointments add column if not exists no_promo boolean not null default false;  -- asked in the booking form not to get invitations (2026-11-15)
+alter table public.appointments add column if not exists ad text
+  constraint appointments_ad_name check (ad ~ '^[a-z0-9_-]{1,30}$');  -- the ad link the booking came from (2026-11-29)
 create index if not exists appointments_starts_at on public.appointments (starts_at);
 create index if not exists appointments_phone_norm on public.appointments (phone_norm);
 
@@ -179,11 +181,13 @@ language sql stable security definer set search_path = '' as $$
      and p_to > p_from and p_to - p_from <= interval '120 days';
 $$;
 
--- p_no_promo was added on 2026-11-15; the older version is dropped so that only one exists
+-- p_no_promo was added on 2026-11-15 and p_ad on 2026-11-29; the older versions are dropped so that only one exists
 drop function if exists public.request_booking(text, timestamptz, text, text, text, text[]);
+drop function if exists public.request_booking(text, timestamptz, text, text, text, text[], boolean);
 create or replace function public.request_booking(
   p_service text, p_start timestamptz, p_name text, p_phone text,
-  p_note text default '', p_addons text[] default '{}', p_no_promo boolean default false)
+  p_note text default '', p_addons text[] default '{}', p_no_promo boolean default false,
+  p_ad text default null)
 returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -194,6 +198,8 @@ declare
   v_phone text := public.norm_phone(p_phone);
   v_note text := left(btrim(coalesce(p_note, '')), 300);
   v_no_promo boolean := coalesce(p_no_promo, false);
+  -- the ad link she came from (/book/?ad=video): lower-case letters, digits, - and _ only, at most 30
+  v_ad text := nullif(left(regexp_replace(lower(btrim(coalesce(p_ad, ''))), '[^a-z0-9_-]+', '', 'g'), 30), '');
   v_addons text[];
   step int; buf int; notice int; ahead int;
   local_ts timestamp; start_min int; wd int;
@@ -266,9 +272,9 @@ begin
 
   -- no_promo reaches her card in the appointments_card trigger
   insert into public.appointments (starts_at, ends_at, service_id, service_name, minutes, price,
-                                   name, phone, note, addons, client_id, status, source, is_new, no_promo)
+                                   name, phone, note, addons, client_id, status, source, is_new, no_promo, ad)
   values (p_start, v_end, svc.id, svc.name, svc.minutes, svc.price,
-          v_name, v_phone, v_note, v_addons, v_client, v_status, 'online', not v_known, v_no_promo)
+          v_name, v_phone, v_note, v_addons, v_client, v_status, 'online', not v_known, v_no_promo, v_ad)
   returning id into v_id;
 
   return jsonb_build_object('ok', true, 'id', v_id, 'status', v_status, 'isNew', not v_known,
@@ -280,9 +286,9 @@ end;
 $$;
 
 revoke execute on function public.public_info(), public.public_busy(timestamptz, timestamptz),
-  public.request_booking(text, timestamptz, text, text, text, text[], boolean), public.is_admin() from public;
+  public.request_booking(text, timestamptz, text, text, text, text[], boolean, text), public.is_admin() from public;
 grant execute on function public.public_info(), public.public_busy(timestamptz, timestamptz),
-  public.request_booking(text, timestamptz, text, text, text, text[], boolean) to anon, authenticated;
+  public.request_booking(text, timestamptz, text, text, text, text[], boolean, text) to anon, authenticated;
 grant execute on function public.is_admin() to authenticated;
 
 -- merge a few settings keys in one statement (admin only, through the row rules above)

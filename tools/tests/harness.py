@@ -47,8 +47,9 @@ def server():
 
 def mock_backend(context, booking_status='pending', calls=None, external=None, server='new'):
     """Answer the booking system's calls locally, and record any request that leaves the site.
-    server: 'new' knows the field p_no_promo; 'old' answers like a database from before 2026-11-15
-    (404, function not found, when the field is sent); 'down' fails every booking."""
+    server: 'new' knows the fields p_no_promo and p_ad; 'nov15' answers like the database of 2026-11-15
+    (knows p_no_promo, 404 when p_ad is sent); 'old' answers like a database from before 2026-11-15
+    (404, function not found, when either field is sent); 'down' fails every booking."""
     mode = server if isinstance(server, dict) else {'server': server}
     def supa(route):
         req = route.request
@@ -63,7 +64,8 @@ def mock_backend(context, booking_status='pending', calls=None, external=None, s
         elif name == 'request_booking':
             if mode['server'] == 'down':
                 return route.fulfill(status=503, content_type='application/json', body='{"message":"down"}')
-            if mode['server'] == 'old' and 'p_no_promo' in body:
+            unknown = {'old': ('p_no_promo', 'p_ad'), 'nov15': ('p_ad',)}.get(mode['server'], ())
+            if any(k in body for k in unknown):
                 return route.fulfill(status=404, content_type='application/json', body=json.dumps({'code': 'PGRST202', 'message': 'Could not find the function public.request_booking(...) in the schema cache'}))
             start = datetime.datetime.fromisoformat(body['p_start'].replace('Z', '+00:00'))
             svc = next(s for s in INFO['services'] if s['id'] == body['p_service'])

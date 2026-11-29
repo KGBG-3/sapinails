@@ -13,11 +13,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const MIG = 'supabase/migrations/2026-11-15_booking_no_promo.sql';
-const UNDO = 'supabase/rollback/2026-11-15_booking_no_promo.sql';
+const MIG = 'supabase/migrations/2026-11-29_booking_ad.sql';
+const UNDO = 'supabase/rollback/2026-11-29_booking_ad.sql';
 const DRY = 'supabase/checks/booking_dry_run.sql';
 const DRY_ADMIN = 'supabase/checks/admin_save_dry_run.sql';
-const BEFORE_REF = process.env.BEFORE_REF || '48a2d70';   // the commit whose schema.sql matches the database before the migration
+const BEFORE_REF = process.env.BEFORE_REF || 'bf98949';   // the commit whose schema.sql matches the database before the migration
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const before = process.env.BEFORE ? fs.readFileSync(process.env.BEFORE, 'utf8')
   : execFileSync('git', ['-C', ROOT, 'show', `${BEFORE_REF}:supabase/schema.sql`], { encoding: 'utf8' });
@@ -105,6 +105,35 @@ async function flows(db, label) {
   ok(r.ok === true && r.status === 'pending' && r.isNew === true, 'old page (six fields): a new client is saved as pending', r); online++;
   let a = await appt(db, r.id);
   ok(a.no_promo === false && a.client_id === null, 'old page: no_promo is false and no card yet', [a.no_promo, a.client_id]);
+  ok(a.ad === null, 'old page: no ad', a.ad);
+
+  // links from ads (2026-11-29): the booking keeps the ad name, cleaned the way the page cleans it
+  for (const [i, sent, kept, label] of [
+    [1, 'video', 'video', 'a plain name'],
+    [2, ' Video Reel!! ', 'videoreel', 'capitals, spaces and signs'],
+    [3, 'post_2-b', 'post_2-b', 'digits, - and _'],
+    [4, 'x'.repeat(50), 'x'.repeat(30), 'a long name is cut to 30'],
+    [5, '', null, 'an empty name'],
+    [6, '!!! ', null, 'nothing usable left'],
+    [7, null, null, 'null'],
+    [8, 'וידאו', null, 'Hebrew letters only'],
+  ]) {
+    r = await book(db, { p_service: 'gel', p_start: await slot(db, 8, `${String(8 + i).padStart(2, '0')}:00`), p_name: 'ממודעה ' + i, p_phone: '050-600-000' + i, p_ad: sent });
+    ok(r.ok === true, `ad link, ${label}: the booking is saved`, r);
+    if (r.ok) online++;
+    ok(r.ok && (await appt(db, r.id)).ad === kept, `ad link, ${label}: kept as ${JSON.stringify(kept)}`, r.ok && (await appt(db, r.id)).ad);
+    // moved back two hours, so these test bookings do not use up the limit of 20 online bookings an hour
+    if (r.ok) await db.query(`update public.appointments set created_at = now() - interval '2 hours' where id = $1`, [r.id]);
+  }
+  r = await book(db, { p_service: 'gel', p_start: await slot(db, 9, '09:00'), p_name: 'ממודעה עם תיבה', p_phone: '050-600-0010', p_no_promo: true, p_ad: 'post' });
+  ok(r.ok === true, 'ad link and the box together: saved', r); if (r.ok) online++;
+  a = await appt(db, r.id);
+  ok(a.ad === 'post' && a.no_promo === true, 'ad link and the box together: both kept', [a.ad, a.no_promo]);
+  r = await book(db, { p_service: 'gel', p_start: await slot(db, 9, '09:00'), p_name: 'ממודעה תפוס', p_phone: '050-600-0011', p_ad: 'post' });
+  ok(r.ok === false && r.error === 'taken', 'ad link: a taken hour is still refused', r);
+  let bad = null;
+  try { await db.query(`update public.appointments set ad = 'Bad Name' where id = $1`, [a.id]); } catch (e) { bad = e.message; }
+  ok(!!bad && /appointments_ad_name/.test(bad), 'the column takes only clean names (letters, digits, - and _)', bad);
 
   // new client, box ticked
   r = await book(db, { p_service: 'gel', p_start: await slot(db, 2, '10:00'), p_name: 'נועה חדשה', p_phone: '050-100-0002', p_note: 'שלום', p_addons: ['פרנץ׳'], p_no_promo: true });
@@ -217,7 +246,7 @@ async function flows(db, label) {
   await db.exec('reset role');
   ok(seen === 0, 'a signed-in user who is not the owner sees no cards', seen);
   const versions = await all(db, `select p.oid::regprocedure::text as sig from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = 'request_booking'`);
-  ok(versions.length === 1 && /boolean\)$/.test(versions[0].sig), 'exactly one request_booking, the new one', versions);
+  ok(versions.length === 1 && /boolean, ?text\)$/.test(versions[0].sig), 'exactly one request_booking, the new one (with p_ad)', versions);
 }
 const c0 = (d, ...drop) => { const o = { ...d }; drop.forEach(k => delete o[k]); return o; };
 const counts = async db => JSON.stringify(await one(db, `select (select count(*) from public.appointments) as a, (select count(*) from public.clients) as c,
@@ -241,14 +270,17 @@ const A = await newDb(before);
 let r = await book(A, { p_service: 'gel', p_start: await slot(A, 1, '09:00'), p_name: 'לפני השינוי', p_phone: '0509990000', p_note: '', p_addons: [] });
 ok(r.ok === true, 'before the migration: a booking is saved', r);
 r = await book(A, { p_service: 'gel', p_start: await slot(A, 1, '10:00'), p_name: 'לפני השינוי', p_phone: '0509990001', p_no_promo: true });
-ok(!!r.thrown && /does not exist/.test(r.thrown), 'before the migration: the new field is unknown (the page falls back on this)', r);
+ok(r.ok === true, 'before the migration: the box of 2026-11-15 works', r);
+r = await book(A, { p_service: 'gel', p_start: await slot(A, 1, '11:00'), p_name: 'לפני השינוי', p_phone: '0509990002', p_ad: 'video' });
+ok(!!r.thrown && /does not exist/.test(r.thrown), 'before the migration: the ad is unknown (the page falls back on this)', r);
 // a mark that the admin screen set before the migration
 await asAdmin(A, `insert into public.clients (id, data) values ('c-old', '{"name":"מסומנת מהבוקר","phone":"0508880000","g":"f","notes":"","punches":2,"rewards":0,"visits":2,"createdAt":1,"lastVisit":null,"updatedAt":2,"log":[],"noPromo":1763190000000}')`);
 
 const last = await A.exec(mig);
 const summary = last[last.length - 1].rows[0];
 ok(summary && +summary.booking_versions === 1 && ['visitors_can_book', 'column_added', 'mark_kept_on_save', 'card_trigger', 'phone_alert_trigger'].every(k => summary[k] === true), 'the migration ran and its closing row is all true', summary);
-ok(+(await one(A, `select count(*) as n from public.appointments where no_promo`)).n === 0, 'existing bookings got no_promo = false');
+ok(+(await one(A, `select count(*) as n from public.appointments where ad is not null`)).n === 0, 'existing bookings have no ad');
+ok(+(await one(A, `select count(*) as n from public.appointments where no_promo`)).n === 1, 'existing bookings keep what they had (one with the box)');
 ok((await card(A, 'c-old')).noPromo === 1763190000000, 'a mark from before the migration is untouched');
 await A.exec(mig);
 ok(true, 'the migration can be run a second time');
@@ -263,16 +295,19 @@ await A.exec(undo);
 r = await book(A, { p_service: 'gel', p_start: await slot(A, 6, '09:00'), p_name: 'אחרי ביטול', p_phone: '0507770000', p_note: '', p_addons: [] });
 ok(r.ok === true, 'after the undo: the old page still books', r);
 r = await book(A, { p_service: 'gel', p_start: await slot(A, 6, '10:00'), p_name: 'אחרי ביטול', p_phone: '0507770001', p_no_promo: true });
-ok(!!r.thrown && /does not exist/.test(r.thrown), 'after the undo: the new field is unknown again', r);
+ok(r.ok === true, 'after the undo: the box of 2026-11-15 still works', r);
+r = await book(A, { p_service: 'gel', p_start: await slot(A, 6, '12:00'), p_name: 'אחרי ביטול', p_phone: '0507770003', p_ad: 'video' });
+ok(!!r.thrown && /does not exist/.test(r.thrown), 'after the undo: the ad is unknown again', r);
+ok(+(await one(A, `select count(*) as n from public.appointments where ad is not null`)).n > 0, 'after the undo: bookings keep the ads they came from');
 { let msg = ''; try { await A.exec(read(DRY)); } catch (e) { msg = e.message; }
   ok(!/"verdict": "ALL OK"/.test(msg), 'after the undo: the dry-run file does not report ALL OK', msg.slice(0, 200)); }
 ok((await card(A, 'c-old')).noPromo === 1763190000000, 'after the undo: marks on cards are still there');
-ok((await all(A, `select 1 from pg_trigger where tgname = 'clients_keep_no_promo'`)).length === 0, 'after the undo: the keep-the-mark rule is gone');
+ok((await all(A, `select 1 from pg_trigger where tgname = 'clients_keep_no_promo'`)).length === 1, 'after the undo: the keep-the-mark rule of 2026-11-15 is still there');
 await A.exec(undo);
 ok(true, 'the undo can be run a second time');
 await A.exec(mig);
-r = await book(A, { p_service: 'gel', p_start: await slot(A, 6, '11:00'), p_name: 'שוב קדימה', p_phone: '0507770002', p_no_promo: true });
-ok(r.ok === true, 'forward again: the new field works', r);
+r = await book(A, { p_service: 'gel', p_start: await slot(A, 6, '11:00'), p_name: 'שוב קדימה', p_phone: '0507770002', p_no_promo: true, p_ad: 'post' });
+ok(r.ok === true && (await appt(A, r.id)).ad === 'post', 'forward again: the ad works', r);
 const snapA2 = await snapshot(A);
 ok(JSON.stringify(snapA2) === JSON.stringify(snapA), 'undo + migration ends in the same database as the migration alone');
 

@@ -156,6 +156,12 @@ function siteBase() {
   return base;
 }
 const bookLink = () => (siteBase() ? siteBase() + '/book/' : '');
+// Every ad links to the booking page with its own name (/book/?ad=video), and the booking keeps the name
+// (appointments.ad, since 2026-11-29). A name that is not on this list is shown as it came.
+const ADS = [{ code: 'video', label: 'סרטון' }, { code: 'post', label: 'פוסט' }];
+const adLabel = code => (ADS.find(x => x.code === code) || {}).label || code;
+const adLink = code => (bookLink() ? `${bookLink()}?ad=${code}` : '');
+const adTag = a => (a.ad ? `<span class="tag-new tag-ad">ממודעה · ${esc(adLabel(a.ad))}</span>` : '');
 
 async function refreshBooking() {
   const today = T.today();
@@ -283,7 +289,7 @@ function renderAgenda() {
     html += `<div class="section-title"><h2>ממתינות לאישור</h2><span class="hint">${pend.length}</span></div><div class="pending">${pend.map(a => `
       <div class="req">
         <button type="button" class="req-top" data-act="appt-open" data-id="${esc(a.id)}">
-          <span class="who">${esc(a.name)}${a.is_new ? '<span class="tag-new">לקוחה חדשה</span>' : ''}</span>
+          <span class="who">${esc(a.name)}${a.is_new ? '<span class="tag-new">לקוחה חדשה</span>' : ''}${adTag(a)}</span>
           <span class="what">${esc(a.service_name)} · ${esc(T.long(a.s))} · ${T.hm(a.s)}</span>
           <span class="when">ביקשה ${esc(relAgo(Date.parse(a.created_at)))}${a.addons && a.addons.length ? ' · ' + esc(a.addons.join(', ')) : ''}${a.note ? ' · ' + esc(a.note) : ''}</span>
         </button>
@@ -416,7 +422,7 @@ function apptSheetHTML(spec) {
     : a.status === 'pending' ? '<p class="help" style="margin-top:12px">עדיין אין לה כרטיסיית מועדון. כשהתור יאושר היא תצורף לכרטיסיות.</p>'
     : a.status === 'confirmed' && counts ? '<p class="help" style="margin-top:12px">עדיין אין לה כרטיסיית מועדון. כשהטיפול יסומן כבוצע תיפתח לה כרטיסייה עם ניקוב ראשון.</p>' : '';
   return sheetHead(spec, esc(a.name)) + `<div class="sheet-body">
-    <div class="appt-tags"><span class="st ${a.status}">${ST_LABEL[a.status]}</span>${a.is_new ? '<span class="tag-new">לקוחה חדשה</span>' : ''}${a.source === 'online' ? '<span class="tag-new">נקבע באתר</span>' : ''}</div>
+    <div class="appt-tags"><span class="st ${a.status}">${ST_LABEL[a.status]}</span>${a.is_new ? '<span class="tag-new">לקוחה חדשה</span>' : ''}${a.source === 'online' ? '<span class="tag-new">נקבע באתר</span>' : ''}${adTag(a)}</div>
     <dl class="info">
       <div class="info-row"><dt>מתי</dt><dd>${esc(T.long(a.s))} · <span dir="ltr">${T.hm(a.s)}–${T.hm(a.e)}</span></dd></div>
       <div class="info-row"><dt>טיפול</dt><dd>${esc(a.service_name || '—')} · ${fmtDur(a.minutes)}</dd></div>
@@ -424,7 +430,7 @@ function apptSheetHTML(spec) {
       <div class="info-row"><dt>טלפון</dt><dd>${phoneRow}</dd></div>
       ${a.addons && a.addons.length ? `<div class="info-row"><dt>תוספות</dt><dd>${esc(a.addons.join(', '))}</dd></div>` : ''}
       ${a.note ? `<div class="info-row notes"><dt>הערה</dt><dd>${esc(a.note)}</dd></div>` : ''}
-      <div class="info-row"><dt>נקבע</dt><dd>${a.source === 'online' ? 'באתר' : 'ידנית'} · ${esc(relAgo(Date.parse(a.created_at)))}</dd></div>
+      <div class="info-row"><dt>נקבע</dt><dd>${a.source === 'online' ? (a.ad ? `באתר, מהקישור של המודעה «${esc(adLabel(a.ad))}»` : 'באתר') : 'ידנית'} · ${esc(relAgo(Date.parse(a.created_at)))}</dd></div>
       ${a.reminded_at ? `<div class="info-row"><dt>תזכורת</dt><dd>נשלחה ${esc(relAgo(Date.parse(a.reminded_at)))}</dd></div>` : ''}
       ${a.no_promo ? '<div class="info-row"><dt>הזמנות לחזור</dt><dd><span class="stop-val">ביקשה בטופס לא לקבל</span></dd></div>' : ''}
     </dl>
@@ -977,6 +983,26 @@ async function submitBlock(spec) {
 }
 
 /* ---------- settings ("more" tab) ---------- */
+// one link per ad, to paste into the ad, and how many bookings each link brought (from the bookings loaded:
+// 60 days back and on)
+function adsHTML() {
+  if (!bookLink()) return '';
+  const counted = code => {
+    const list = A.list.filter(a => a.ad === code);
+    const ok = list.filter(a => a.status === 'confirmed' || a.status === 'done').length;
+    return list.length ? `${plural(list.length, 'בקשה אחת', 'בקשות')} · ${ok === 1 ? 'אחת אושרה' : `${ok} אושרו`}` : 'עוד אין תורים מהקישור הזה';
+  };
+  const known = ADS.map(ad => `<div class="card-box ad-box">
+      <div class="ad-head"><span class="title">${esc(ad.label)}</span><span class="sub2">${counted(ad.code)}</span></div>
+      <div class="linkbox"><span>${esc(adLink(ad.code))}</span></div>
+      <div class="actions-row"><button type="button" class="btn ghost" data-act="copy-text" data-v="${esc(adLink(ad.code))}">${IC.copy}<span>העתקה</span></button></div>
+    </div>`).join('');
+  const others = [...new Set(A.list.map(a => a.ad).filter(c => c && !ADS.some(x => x.code === c)))];
+  return `<div class="section-title"><h2>קישורים למודעות</h2></div>
+    ${known}
+    ${others.length ? `<div class="card-box ad-box">${others.map(c => `<div class="ad-head"><span class="title" dir="ltr">${esc(c)}</span><span class="sub2">${counted(c)}</span></div>`).join('')}</div>` : ''}
+    <p class="help">לכל מודעה הקישור שלה. תור שנקבע דרך הקישור מסומן ביומן "ממודעה", וכאן רואים כמה תורים הביאה כל מודעה.</p>`;
+}
 const sel = (id, opts, cur) => `<select class="input" id="${id}">${opts.map(([v, l]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
 function renderMore() {
   const v = $('#vMore');
@@ -985,6 +1011,8 @@ function renderMore() {
   const html = `<header class="top"><div class="brand"><div class="eyebrow">הגדרות</div><h1 class="studio">${esc(studioName())}</h1></div></header>
     <div class="section-title"><h2>דף קביעת התורים</h2></div>
     ${link ? `<div class="card-box"><div class="linkbox"><span>${esc(link)}</span></div><div class="actions-row"><button type="button" class="btn ghost" data-act="copy-text" data-v="${esc(link)}">${IC.copy}<span>העתקה</span></button><a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">פתיחה</a></div><p class="help">אפשר לשים את הקישור בביו של האינסטגרם ובסטורי.</p></div>` : '<p class="help">כשתוגדר כתובת האתר בהגדרות הכרטיסייה, הקישור יופיע כאן.</p>'}
+
+    ${adsHTML()}
 
     ${pushHTML()}
 

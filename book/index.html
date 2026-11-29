@@ -240,6 +240,9 @@ async function rpc(fn, args) {
 }
 
 const params = new URLSearchParams(location.search);
+// the ad that brought her here: every ad links to /book/?ad=<its name>, and the booking keeps the name, so Sapir
+// sees which ad brings clients. Lower-case letters, digits, - and _ only, like the database keeps it.
+const AD = (params.get('ad') || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '').slice(0, 30);
 const S = {
   st: {}, services: [], busy: [], skew: 0, ready: false,
   service: null, day: null, slot: null, addons: new Set(),
@@ -432,16 +435,23 @@ async function send() {
       p_service: S.service.id, p_start: new Date(S.slot).toISOString(),
       p_name: name, p_phone: phone, p_note: note, p_addons: addons,
     };
-    let res;
+    // the box travels as its own field (the server keeps it on her club card), and so does the ad she came from.
+    // 404 is a server that does not know a field yet: the page tries again without it, so the booking is
+    // saved all the same. Without the box field, Sapir reads the request in the note; without the ad, the ad is left out.
+    const tries = [];
     if (noPromo) {
-      // the box travels as its own field, and the server keeps it on her club card
-      try { res = await rpc('request_booking', { ...args, p_no_promo: true }); }
-      catch (e) {
-        // 404: a server that does not know the field. The booking is saved all the same, and Sapir reads the request in the note.
-        if (e.status !== 404) throw e;
-        res = await rpc('request_booking', { ...args, p_note: `${NO_PROMO_NOTE} ${note}`.trim().slice(0, 300) });
-      }
-    } else res = await rpc('request_booking', args);
+      if (AD) tries.push({ ...args, p_no_promo: true, p_ad: AD });
+      tries.push({ ...args, p_no_promo: true });
+      tries.push({ ...args, p_note: `${NO_PROMO_NOTE} ${note}`.trim().slice(0, 300) });
+    } else {
+      if (AD) tries.push({ ...args, p_ad: AD });
+      tries.push(args);
+    }
+    let res;
+    for (let i = 0; i < tries.length; i++) {
+      try { res = await rpc('request_booking', tries[i]); break; }
+      catch (e) { if (e.status !== 404 || i === tries.length - 1) throw e; }
+    }
     if (res && res.ok) {
       rememberMe(name, phone);
       showResult(res, name, noPromo);

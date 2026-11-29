@@ -158,3 +158,10 @@ textarea.tpl-text{min-height:230px;resize:vertical;line-height:1.55;font-family:
 .stop-val{color:var(--warn);font-weight:800;white-space:nowrap}
 .stop-note{margin:0;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-strong);font-size:14px;line-height:1.45}
 .stop-note b{color:var(--warn);font-weight:800}
+/* links for ads (2026-11-29) */
+.ad-box{gap:10px}
+.ad-box+.ad-box{margin-top:10px}
+.ad-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ad-head .title{font-weight:800}
+.ad-head .sub2{font-size:13.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tag-new.tag-ad{background:var(--accent-soft);color:var(--accent-soft-ink)}

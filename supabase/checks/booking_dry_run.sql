@@ -4,12 +4,13 @@
 -- Read the first line of the message: "verdict": "ALL OK" or "PROBLEM".
 --
 -- What it walks through, with an invented client and the real opening hours:
---   1. a new client books with "no invitations" ticked        -> the booking keeps no_promo
+--   1. a new client books with "no invitations" ticked        -> the booking keeps no_promo, and no ad
 --   2. the booking is approved                                 -> her card is opened with the mark
 --   3. the card is saved by a screen that does not know marks  -> the mark stays
 --   4. the mark is removed the way the admin screen does it    -> it is gone
---   5. she books again the way the page did before 2026-11-15  -> saved, the card stays unmarked
---   6. she books again with the box ticked                     -> the card is marked again
+--   5. she books again the way the page did before 2026-11-15  -> saved, the card stays unmarked, no ad
+--   6. she books again with the box ticked, from an ad link    -> the card is marked again, and the booking
+--      keeps the ad name the way the page sends it ("Dry-Run 1!" is kept as "dry-run1")      (since 2026-11-29)
 --   7. every online booking queued one phone alert
 do $$
 declare
@@ -45,7 +46,8 @@ begin
     if phase = 2 then
       r := public.request_booking(p_service := svc.id, p_start := ts, p_name := nm, p_phone := ph, p_note := 'dry run', p_addons := '{}');
     else
-      r := public.request_booking(p_service := svc.id, p_start := ts, p_name := nm, p_phone := ph, p_note := 'dry run', p_addons := '{}', p_no_promo := true);
+      r := public.request_booking(p_service := svc.id, p_start := ts, p_name := nm, p_phone := ph, p_note := 'dry run', p_addons := '{}', p_no_promo := true,
+                                  p_ad := case when phase = 3 then 'Dry-Run 1!' end);
     end if;
     if not (r ->> 'ok')::boolean then
       continue when r ->> 'error' in ('taken', 'time', 'notice', 'ahead');
@@ -56,8 +58,8 @@ begin
     select * into a from public.appointments where id = (r ->> 'id')::uuid;
 
     if phase = 1 then
-      rep := rep || jsonb_build_object('1_new_client_ticked', jsonb_build_object('status', a.status, 'no_promo', a.no_promo, 'has_card', a.client_id is not null));
-      good := good and a.no_promo and a.source = 'online';
+      rep := rep || jsonb_build_object('1_new_client_ticked', jsonb_build_object('status', a.status, 'no_promo', a.no_promo, 'has_card', a.client_id is not null, 'ad', a.ad));
+      good := good and a.no_promo and a.source = 'online' and a.ad is null;
       update public.appointments set status = 'confirmed' where id = a.id;
       select * into a from public.appointments where id = a.id;
       v_card := a.client_id;
@@ -77,19 +79,19 @@ begin
       id2 := a.id;
       select data into c from public.clients where id = v_card;
       rep := rep || jsonb_build_object('5_page_as_before', jsonb_build_object('status', a.status, 'no_promo', a.no_promo, 'same_card', a.client_id = v_card,
-        'card_marked', coalesce((c ->> 'noPromo')::numeric > 0, false)));
-      good := good and not a.no_promo and a.client_id = v_card and not coalesce((c ->> 'noPromo')::numeric > 0, false);
+        'card_marked', coalesce((c ->> 'noPromo')::numeric > 0, false), 'ad', a.ad));
+      good := good and not a.no_promo and a.client_id = v_card and not coalesce((c ->> 'noPromo')::numeric > 0, false) and a.ad is null;
       update public.appointments set status = 'cancelled' where id = id2;
     else
       select data into c from public.clients where id = v_card;
-      rep := rep || jsonb_build_object('6_ticked_again', jsonb_build_object('status', a.status, 'no_promo', a.no_promo, 'card_marked', coalesce((c ->> 'noPromo')::numeric > 0, false)));
-      good := good and a.no_promo and coalesce((c ->> 'noPromo')::numeric > 0, false);
+      rep := rep || jsonb_build_object('6_ticked_again_from_an_ad', jsonb_build_object('status', a.status, 'no_promo', a.no_promo, 'card_marked', coalesce((c ->> 'noPromo')::numeric > 0, false), 'ad', a.ad));
+      good := good and a.no_promo and coalesce((c ->> 'noPromo')::numeric > 0, false) and a.ad is not distinct from 'dry-run1';
       exit;
     end if;
     phase := phase + 1;
   end loop;
 
-  good := good and phase = 3 and rep ? '6_ticked_again';
+  good := good and phase = 3 and rep ? '6_ticked_again_from_an_ad';
   begin select count(*) into q1 from net.http_request_queue; exception when others then q1 := null; end;
   rep := rep || jsonb_build_object('7_phone_alerts_queued', case when q0 is null or q1 is null then 'could not read the queue' else (q1 - q0)::text || ' (expected 3)' end,
                                    'hours_tried', tries, 'treatment', svc.name);
