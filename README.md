@@ -1,6 +1,6 @@
 # sapinails.il
 
-האתר של הסטודיו של ספיר, על GitHub Pages.
+האתר של הסטודיו של ספיר, על GitHub Pages, בכתובת https://sapinails.co.il (מ-29.11.2026; הדומיין מוגדר בקובץ `CNAME` וב-Settings ואז Pages, וה-DNS שלו ב-Box). הכתובת הישנה https://kgbg-3.github.io/sapinails/ מעבירה לבד לחדשה.
 
 - `index.html` דף הבית: הסטודיו, מחירון, עבודות, כרטיסייה, תקנון וקביעת תור.
 - `book/` דף קביעת תורים ללקוחות. מציג רק שעות פנויות. לקוחה חדשה ממתינה לאישור של ספיר, ולקוחה מוכרת (לפי הטלפון) מקבלת אישור מיד.
@@ -28,7 +28,7 @@
 
     python3 tools/site/build_site.py      # דף הבית, מתוך tools/site/source.html
     python3 tools/site/build_pages.py     # הצהרת נגישות, מדיניות פרטיות, תנאי שימוש
-    python3 tools/cards/build_cards.py tools/admin/punch.js.part tools/site/source.html . - https://kgbg-3.github.io/sapinails --no-images   # דפי הכרטיסייה
+    python3 tools/cards/build_cards.py tools/admin/punch.js.part tools/site/source.html . - https://sapinails.co.il --no-images   # דפי הכרטיסייה
     python3 tools/site/make_photos.py <תיקיית התמונות המקוריות> img    # תמונות העבודות, בלי מיקום ונתונים נלווים
     python3 tools/site/make_fonts.py <תיקיית node_modules של Fontsource>   # הגופנים
 

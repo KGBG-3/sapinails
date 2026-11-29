@@ -40,7 +40,7 @@ def fresh_state():
             'c-yossi': client('יוסי מזרחי', '053-444-5566', 1, 90, g='m'),
         },
         'settings': {
-            'studioName': 'הסטודיו של ספיר', 'cardSize': 6, 'ownerPhone': '0543439530', 'siteUrl': 'https://kgbg-3.github.io/sapinails',
+            'studioName': 'הסטודיו של ספיר', 'cardSize': 6, 'ownerPhone': '0543439530', 'siteUrl': 'https://sapinails.co.il',
             'slotMinutes': 30, 'bufferMinutes': 0, 'minNoticeMinutes': 120, 'maxDaysAhead': 30, 'address': 'תל אביב',
             'hours': {'0': [{'from': '16:00', 'to': '20:00'}], '1': [{'from': '14:00', 'to': '20:00'}], '2': [{'from': '16:00', 'to': '20:00'}],
                       '3': [{'from': '16:00', 'to': '20:00'}], '4': [{'from': '16:00', 'to': '20:00'}], '5': [], '6': []},

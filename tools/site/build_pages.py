@@ -10,7 +10,7 @@ Run from the repository root:  python3 tools/site/build_pages.py
 import pathlib, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BASE = 'https://kgbg-3.github.io/sapinails'
+BASE = 'https://sapinails.co.il'
 UPDATED = '15 בנובמבר 2026'
 UPDATED_BY_PAGE = {'privacy': '29 בנובמבר 2026'}   # a page whose text changed later than the others
 VER, CSS_VER = '1', '3'            # assets/fonts.css + site.css + site.js, assets/card.css

@@ -14,7 +14,7 @@
 // Nothing needs to be pasted into the dashboard: the database keys come from the environment.
 
 const ZONE = 'Asia/Jerusalem';
-const SITE = 'https://kgbg-3.github.io/sapinails/';
+const SITE = 'https://sapinails.co.il/';
 const ADMIN = SITE + 'admin/';
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',

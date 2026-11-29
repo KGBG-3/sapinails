@@ -9,7 +9,7 @@ Writes, for every card size N (3..12) and punch count p (0..N):
 plus out/index.html, out/assets/*, out/favicon.svg, out/.nojekyll
 
 In the site's repository, from its root (the pages only; the images need the fonts folder):
-  python3 tools/cards/build_cards.py tools/admin/punch.js.part tools/site/source.html . - https://kgbg-3.github.io/sapinails --no-images
+  python3 tools/cards/build_cards.py tools/admin/punch.js.part tools/site/source.html . - https://sapinails.co.il --no-images
 The pages also use assets/fonts.css (tools/site/make_fonts.py) and assets/site.css + site.js (the accessibility menu).
 """
 import sys, re, glob, math, html, pathlib, urllib.parse, io
