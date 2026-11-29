@@ -167,7 +167,7 @@ main:focus,.step-h:focus,.result h2:focus{outline:none}
       <p class="alert" id="sendErr" role="alert" hidden></p>
       <button type="submit" class="btn primary" id="send">קביעת התור</button>
       <p class="fine">בקביעת התור מאשרים את <a href="../#policy">התקנון</a> ואת <a href="../terms/">תנאי השימוש</a>: ביטול עד 24 שעות לפני התור, ואיחור של 15 דקות ומעלה מבטל את התור.</p>
-      <p class="fine">הפרטים שלך: אין חובה חוקית למסור אותם, אבל בלי שם וטלפון אי אפשר לשמור תור. הם נשמרים אצל ספיר (sapinails.il, וואטסאפ <span dir="ltr" style="white-space:nowrap">054-343-9530</span>) ואצל הספקים שמאחסנים את המידע עבורה, ולא נמסרים לאף אחד אחר. ספיר משתמשת בהם לקביעת התור, לתיאום ולתזכורות בוואטסאפ ולכרטיסיית המועדון. מדי פעם היא שולחת גם הזמנה לקבוע תור חדש. אם לא מתאים לך, אפשר לסמן את זה כאן למעלה, או לבקש ממנה להפסיק בכל רגע. מותר לך לעיין במידע, לתקן אותו ולבקש למחוק אותו. הפירוט המלא ב<a href="../privacy/">מדיניות הפרטיות</a>.</p>
+      <p class="fine">הפרטים שלך: אין חובה חוקית למסור אותם, אבל בלי שם וטלפון אי אפשר לשמור תור. הם נשמרים אצל ספיר (sapinails.il, וואטסאפ <span dir="ltr" style="white-space:nowrap">054-343-9530</span>) ואצל הספקים שמאחסנים את המידע עבורה, ולא נמסרים לאף אחד אחר. ספיר משתמשת בהם לקביעת התור, לתיאום ולתזכורות בוואטסאפ ולכרטיסיית המועדון. מדי פעם היא שולחת גם הזמנה לקבוע תור חדש. אם לא מתאים לך, אפשר לסמן את זה כאן למעלה, או לבקש ממנה להפסיק בכל רגע. <span id="adNote" hidden>הגעת לטופס מקישור של מודעה של הסטודיו, ולכן נשמר יחד עם התור גם השם של המודעה, כדי לדעת אילו מודעות מביאות תורים. </span>מותר לך לעיין במידע, לתקן אותו ולבקש למחוק אותו. הפירוט המלא ב<a href="../privacy/">מדיניות הפרטיות</a>.</p>
     </form>
   </section>
 
@@ -243,6 +243,7 @@ const params = new URLSearchParams(location.search);
 // the ad that brought her here: every ad links to /book/?ad=<its name>, and the booking keeps the name, so Sapir
 // sees which ad brings clients. Lower-case letters, digits, - and _ only, like the database keeps it.
 const AD = (params.get('ad') || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '').slice(0, 30);
+if (AD) document.getElementById('adNote').hidden = false;
 const S = {
   st: {}, services: [], busy: [], skew: 0, ready: false,
   service: null, day: null, slot: null, addons: new Set(),

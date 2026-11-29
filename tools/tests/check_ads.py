@@ -37,13 +37,14 @@ with server(), sync_playwright() as pw:
         pg.goto(BASE + 'book/' + query); pg.wait_for_selector('.svc')
         pg.locator('.svc').first.click(); pg.wait_for_selector('.slot')
         pg.locator('.slot').first.click(); pg.wait_for_selector('#stDetails:not([hidden])')
+        ad_note = pg.locator('#adNote').is_visible()
         pg.fill('#fName', 'נועה ממודעה'); pg.fill('#fPhone', '050-123-4567')
         if note: pg.fill('#fNote', note)
         if tick: pg.locator('#fNoPromo').check()
         pg.click('#send'); pg.wait_for_timeout(900)
         bk = bookings(calls)
         res = pg.locator('#result')
-        out = {'bk': bk, 'shown': res.is_visible(), 'text': res.inner_text() if res.is_visible() else '', 'errs': errs, 'ext': ext,
+        out = {'bk': bk, 'ad_note': ad_note, 'shown': res.is_visible(), 'text': res.inner_text() if res.is_visible() else '', 'errs': errs, 'ext': ext,
                'err_msg': pg.locator('#sendErr').inner_text() if pg.locator('#sendErr').is_visible() else ''}
         ctx.close()
         return out
@@ -52,6 +53,7 @@ with server(), sync_playwright() as pw:
     r = book('?ad=video')
     check('?ad=video: one call, the six fields and p_ad', len(r['bk']) == 1 and set(r['bk'][0]) == SIX | {'p_ad'} and r['bk'][0]['p_ad'] == 'video', r['bk'])
     check('?ad=video: booked, no errors, nothing asked from outside', r['shown'] and not r['errs'] and not r['ext'], (r['errs'], r['ext']))
+    check('?ad=video: the note under the form says the ad name is kept with the booking', r['ad_note'])
     r = book('?ad=Video%20Reel!!')
     check('capitals, spaces and signs are cleaned the way the database cleans them', len(r['bk']) == 1 and r['bk'][0].get('p_ad') == 'videoreel', r['bk'])
     r = book('?ad=video&fbclid=IwAR0abc&utm_source=ig')
@@ -59,6 +61,7 @@ with server(), sync_playwright() as pw:
     for q, label in (('', 'no ad'), ('?ad=', 'an empty ad'), ('?ad=%D7%95%D7%99%D7%93%D7%90%D7%95', 'Hebrew only'), ('?gift=1', 'the gift link')):
         r = book(q)
         check(f'{label}: the page sends what it always sent (no p_ad)', len(r['bk']) == 1 and 'p_ad' not in r['bk'][0] and r['shown'], r['bk'] and sorted(r['bk'][0]))
+        check(f'{label}: no note about an ad', not r['ad_note'])
     r = book('?ad=post', tick=True)
     check('with the box: p_no_promo and p_ad in one call', len(r['bk']) == 1 and set(r['bk'][0]) == SIX | {'p_no_promo', 'p_ad'} and r['bk'][0]['p_ad'] == 'post', r['bk'])
     check('with the box: she is told it was taken', DONE in r['text'])
