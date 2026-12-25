@@ -45,11 +45,12 @@ def server():
         finally: httpd.shutdown()
 
 
-def mock_backend(context, booking_status='pending', calls=None, external=None, server='new'):
+def mock_backend(context, booking_status='pending', calls=None, external=None, server='new', busy=()):
     """Answer the booking system's calls locally, and record any request that leaves the site.
     server: 'new' knows the fields p_no_promo and p_ad; 'nov15' answers like the database of 2026-11-15
     (knows p_no_promo, 404 when p_ad is sent); 'old' answers like a database from before 2026-11-15
-    (404, function not found, when either field is sent); 'down' fails every booking."""
+    (404, function not found, when either field is sent); 'down' fails every booking.
+    busy: pairs (from, to) of times that are taken, as aware datetimes."""
     mode = server if isinstance(server, dict) else {'server': server}
     def supa(route):
         req = route.request
@@ -60,7 +61,7 @@ def mock_backend(context, booking_status='pending', calls=None, external=None, s
             info = dict(INFO); info['now'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
             route.fulfill(status=200, content_type='application/json', body=json.dumps(info))
         elif name == 'public_busy':
-            route.fulfill(status=200, content_type='application/json', body='[]')
+            route.fulfill(status=200, content_type='application/json', body=json.dumps([{'s': s.isoformat(), 'e': e.isoformat()} for s, e in busy]))
         elif name == 'request_booking':
             if mode['server'] == 'down':
                 return route.fulfill(status=503, content_type='application/json', body='{"message":"down"}')
