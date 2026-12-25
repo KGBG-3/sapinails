@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /tools/
+Disallow: /supabase/
+
+Sitemap: https://sapinails.co.il/sitemap.xml

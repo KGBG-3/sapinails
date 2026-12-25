@@ -8,6 +8,7 @@
 מריצים מתיקיית השורש של המאגר, אחרי כל שינוי ולפני העלאה:
 
     python3 tools/tests/check_public.py         # כל הדפים הציבוריים בארבעה רוחבי מסך
+    python3 tools/tests/check_seo.py            # מה שגוגל קורא: כותרות, תיאורים, תמונות, נתוני העסק, מפת האתר ו-robots
     python3 tools/tests/check_admin_flows.py    # מסך הניהול: יומן, סיום טיפול, לקוחה חדשה, מתנה, חיפוש, מחיקה
     python3 tools/tests/check_admin_marks.py    # מסך הניהול: הסימון «לא לשלוח הזמנות»
     python3 tools/tests/check_booking.py        # טופס קביעת התור מההתחלה עד הסוף, עם התיבה «לא לשלוח לי הזמנות» ובלעדיה
