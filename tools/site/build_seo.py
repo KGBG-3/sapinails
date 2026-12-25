@@ -46,7 +46,7 @@ def changed(path):
 urls = ''
 for p in PAGES:
     text = (ROOT / p / 'index.html').read_text(encoding='utf-8')
-    photos = dict.fromkeys(re.findall(r'<img src="(?:\.\./)*(img/[^"]+)"', text))
+    photos = [f for f in dict.fromkeys(re.findall(r'<img src="(?:\.\./)*(img/[^"]+)"', text)) if not f.startswith('img/hand/')]   # photos of real work only
     urls += (f'  <url>\n    <loc>{seo.SITE}/{p}</loc>\n    <lastmod>{changed((p or "") + "index.html")}</lastmod>\n'
              + ''.join(f'    <image:image><image:loc>{escape(seo.SITE + "/" + f)}</image:loc></image:image>\n' for f in photos) + '  </url>\n')
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + urls + '</urlset>\n')
