@@ -6,10 +6,12 @@ a real document head with share tags, the work photos, booking buttons that go t
 prices and opening hours read live from the booking system, a photo viewer,
 fonts served from the site itself, and the accessibility work (skip link, keyboard-safe
 menu and photo viewer, readable colours, links to the accessibility, privacy and terms pages).
+The opening, choosing a set and the set machine (the hand with the nails that change) are in tools/site/hand/;
+their pictures are made by tools/hand/.
 What search engines read (title, description, photo names, business data) is in seo.py.
 Run from the repository root:  python3 tools/site/build_site.py   and then  python3 tools/site/build_seo.py
 """
-import pathlib, re, sys, urllib.parse
+import json, pathlib, re, sys, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import seo
 
@@ -60,11 +62,7 @@ css = sub(css, '''.gal{columns:2;column-gap:14px}
 }
 ''')
 
-# ---------- the main heading says what and where, in the words people search for ----------
-body = sub(body, 'ציפורניים מטופחות,<br>בקליניקה פרטית</h1>', 'ציפורניים מטופחות<br>בתל אביב</h1>')
-body = sub(body, '<p class="lead">לק ג׳ל, בנייה, מניקור ועיצובים בתל אביב. תור אחד בכל פעם, עם כל תשומת הלב.</p>',
-           '<p class="lead">לק ג׳ל, בניית ציפורניים, מניקור ועיצובים, בקליניקה פרטית. תור אחד בכל פעם, עם כל תשומת הלב.</p>')
-
+# ---------- the words people search for are in the text about Sapir; the main heading (h1) is in hand/opening.html ----------
 body = sub(body, 'טכנאית ציפורניים, עם קליניקה פרטית וקטנה בתל אביב. אני מקבלת לקוחה אחת בכל פעם, כדי שכל טיפול יקבל את מלוא הזמן ותשומת הלב.',
            'טכנאית ציפורניים, עם קליניקה פרטית וקטנה בתל אביב. אני עושה לק ג׳ל, בניית ציפורניים, מניקור ועיצובים, ומקבלת לקוחה אחת בכל פעם, כדי שכל טיפול יקבל את מלוא הזמן ותשומת הלב.')
 
@@ -141,6 +139,65 @@ gal = ''.join(
 body, k = re.subn(r'<div class="gal">.*?</div></div></div>(?=\s*<div class="gal-more">)', f'<div class="gal">{gal}</div>', body, count=1, flags=re.S)
 assert k == 1
 
+# ---------- the hand: the opening, choosing a set, and the set machine ----------
+# To add a set: make its pictures (tools/hand/README.md), then add it here. The first five stand on the upper shelf.
+SETS = [  # id of the work, name
+    ('w06', 'פרנץ׳ לבן'), ('w13', 'פרנץ׳ אדום'), ('w02', 'אדום בוהק'), ('w05', 'פוקסיה שיש'), ('w12', 'נמר ורוד'),
+    ('w11', 'פפיון ופנינים'), ('w04', 'נקודות'), ('w03', 'רוחות קטנות'), ('w07', 'שחור לבן'), ('w08', 'ניוד אפרסק'),
+]
+BASE = 'w04'                                             # the set that is on the hand when the page opens
+SHOW = ['w11', 'w02', 'w05']                             # the sets that pass over the hand in the opening, before it comes back
+MIX = [['w06', 'w08', 'w12', 'w05'], ['w13', 'w02', 'w06'], ['w04', 'w07', 'w08'], ['w11', 'w03', 'w06'], ['w04', 'w13', 'w02']]     # the machine mixes only sets that sit well together
+RIBBON = [('לק ג׳ל', 'w13'), ('בנייה בג׳ל', 'w04'), ('פרנץ׳', 'w11'), ('ציורים', 'w05'), ('אבנים וצ׳ארמס', 'w03'), ('מניקור', 'w06'), ('הטיפול ה־7 מתנה', 'w12')]
+HAND_DIR = ROOT / 'tools/site/hand'
+for n, _ in SETS:
+    for k in ('on', 'up', 'one', 'th'):
+        assert (ROOT / f'img/hand/{k}_{n}.webp').exists(), f'missing img/hand/{k}_{n}.webp: see tools/hand/README.md'
+    assert any(n == w[0] for w in WORKS), f'{n} is on the hand but not in the gallery'
+assert {BASE, *SHOW, *(w for m in MIX for w in m)} <= {n for n, _ in SETS}
+meta = json.loads((ROOT / 'img/hand/meta.json').read_text()); (hW, hH), (sW, sH) = meta['canvas'], meta['sheet']; fingers = []
+for f, v in meta['fingers'].items():
+    x0, y0, x1, y1 = v['box']; w, h = x1 - x0, y1 - y0
+    fingers.append(f'.{f}.f{{left:{x0 / hW * 100:.3f}%;top:{y0 / hH * 100:.3f}%;width:{w / hW * 100:.3f}%;height:{h / hH * 100:.3f}%}}'
+                   f'.{f}.f i{{background-size:{sW / w * 100:.3f}% {sH / h * 100:.3f}%;background-position:{v["sx"] / (sW - w) * 100:.3f}% 0}}')
+HAND_CSS = (HAND_DIR / 'hand.css').read_text(encoding='utf-8').replace('{{FINGERS}}', '\n'.join(fingers))
+name = dict(SETS)
+up = lambda f, n: f'<i class="u {f}" style="background-image:url(img/hand/up_{n}.webp)"></i>'
+FINGERS = [('thumb', 'אגודל'), ('index', 'אצבע'), ('middle', 'אמה'), ('ring', 'קמיצה'), ('pinky', 'זרת')]
+part = {
+    'CAL': CAL,
+    'HAND': f'<div class="hand"><img class="shade" src="img/hand/shade.webp" width="304" height="521" alt=""><img src="img/hand/hand.webp" width="{hW}" height="{hH}" alt="">'
+            + ''.join(f'<div class="f {f}"><i style="background-image:url(img/hand/on_{BASE}.webp)"></i></div>' for f, _ in reversed(FINGERS)) + '</div>',
+    'NOW': f'<div class="now"><small>על היד עכשיו</small><b>{name[BASE]}</b><button type="button" data-work="{BASE}"><img src="img/hand/th_{BASE}.webp" width="44" height="44" alt=""><span>לצילום המקורי</span></button>'
+           '<a class="btn btn-rose" href="book/">לקביעת תור</a></div>',
+    'TILES': ''.join(f'<button class="tile" type="button" data-set="{n}" aria-pressed="{str(n == BASE).lower()}"><span class="fan"><img src="img/hand/one_{n}.webp" width="168" height="408" alt="" loading="lazy" decoding="async">'
+                     f'{up("ring", n)}{up("middle", n)}{up("index", n)}</span><b>{t}</b></button>' for n, t in SETS),
+    'RIBBON': ''.join(f'<span>{t}</span><img src="img/hand/one_{n}.webp" width="17" height="41" alt="">' for t, n in RIBBON) * 4,
+    'REELS': ''.join(f'<div class="reel"><div class="glass"><div class="rs"><div class="cell">{up(f, BASE)}</div></div></div><span>{t}</span></div>' for f, t in FINGERS),
+    'WA_PHOTO': 'https://api.whatsapp.com/send?phone=972543439530&amp;text=' + urllib.parse.quote('היי ספיר, יש לי תמונה של עיצוב שאני רוצה'),
+}
+def fill(file):
+    t = (HAND_DIR / file).read_text(encoding='utf-8').strip()
+    for k, v in part.items(): t = t.replace('{{' + k + '}}', v)
+    assert '{{' not in t, t[t.index('{{'):][:40]
+    return t
+# the opening takes the place of the old one; the machine comes after the gallery
+a, b = body.index('<section class="hero"'), body.index('<div class="wrap facts">')
+body = body[:a] + fill('opening.html') + '\n\n' + body[b:]
+body = sub(body, '<section class="sec lt" id="club"', fill('machine.html') + '\n\n<section class="sec lt" id="club"')
+a, b = css.index('/* hero */'), css.index('/* facts */')
+css = css[:a] + css[b:]
+# the opening now says "hi, I'm Sapir", so the section about her has a title of its own
+body = sub(body, '<h2 class="h-display" id="studio-h">היי, אני ספיר</h2>', '<h2 class="h-display" id="studio-h">נעים להכיר</h2>')
+# the link to the club card, which stood in the old opening
+body = sub(body, '<span>כרטיסיית מועדון לכל לקוחה</span>', '<span>כרטיסיית מועדון לכל לקוחה. <a href="#club">לכרטיסייה שלי</a></span>')
+# the menus
+body = sub(body, '<nav class="nav" aria-label="ניווט ראשי"><a href="#studio">', '<nav class="nav" aria-label="ניווט ראשי"><a href="#sets">סטים</a><a href="#studio">')
+body = sub(body, '<ul class="mnav-links"><li><a href="#studio">', '<ul class="mnav-links"><li><a href="#sets">בחירת סט</a></li><li><a href="#studio">')
+body = sub(body, '<li><a href="#gallery">עבודות</a></li>', '<li><a href="#gallery">עבודות</a></li><li><a href="#machine">מכונת הסטים</a></li>')
+HAND_JS = (HAND_DIR / 'hand.js').read_text(encoding='utf-8')
+for k, v in (('BASE', BASE), ('SHOW', SHOW), ('MIX', MIX)): HAND_JS = sub(HAND_JS, '{{' + k + '}}', json.dumps(v).replace('"', "'"))
+
 # ---------- personal card link (#k...): book the next visit ----------
 body = sub(body, """cta.innerHTML = `<a class="btn btn-rose" href="${WA}?text=${encodeURIComponent(full ? 'היי ספיר, הכרטיסייה שלי מלאה! אשמח לקבוע את טיפול המתנה' : 'היי ספיר, אשמח לקבוע תור')}" target="_blank" rel="noopener noreferrer">""",
            """cta.innerHTML = `<a class="btn btn-rose" href="book/${full ? '?gift=1' : ''}">""")
@@ -170,7 +227,7 @@ body = sub(body, '</footer>\n\n</div>', '</footer>\n<div class="sr" id="live" ro
 # links that open a new window say so
 html_part, script_part = body.split('<script>', 1)
 html_part, n_new = re.subn(r'(<a\b[^>]*\btarget="_blank"[^>]*>)(.*?)</a>', lambda m: m.group(1) + m.group(2) + NEW_TAB + '</a>', html_part, flags=re.S)
-assert n_new == 6, n_new
+assert n_new == 7, n_new
 body = html_part + '<script>' + script_part
 
 body = sub(body, "const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;",
@@ -274,6 +331,7 @@ if (CFG.url && CFG.key) {
 }
 
 /* photo viewer */
+let openWork = () => {};          /* opens the photo of one work, for the hand */
 const zooms = [...document.querySelectorAll('.zoom')];
 if (zooms.length) {
   const lb = document.createElement('div');
@@ -295,6 +353,7 @@ if (zooms.length) {
   const open = i => { back = document.activeElement; show(i); lb.hidden = false; rest(true); document.body.style.overflow = 'hidden'; lb.querySelector('.lb-x').focus(); };
   const close = () => { lb.hidden = true; img.removeAttribute('src'); rest(false); document.body.style.overflow = ''; if (back) back.focus(); };
   zooms.forEach((b, i) => b.addEventListener('click', () => open(i)));
+  openWork = id => { const i = zooms.findIndex(b => b.dataset.full.includes(id + '-')); if (i >= 0) open(i); };
   lb.addEventListener('click', e => {
     if (e.target.closest('.lb-prev')) show(cur - 1);
     else if (e.target.closest('.lb-next')) show(cur + 1);
@@ -315,7 +374,7 @@ if (zooms.length) {
   });
 }
 """
-body = sub(body, "renderClub(!!parseToken(location.hash));", LIVE_JS + "\nrenderClub(!!parseToken(location.hash));")
+body = sub(body, "renderClub(!!parseToken(location.hash));", LIVE_JS + "\n" + HAND_JS + "\nrenderClub(!!parseToken(location.hash));")
 body = sub(body, '<script>\n(() => {', '<script src="assets/config.js?v=1"></script>\n<script>\n(() => {')
 
 EXTRA_CSS = """
@@ -360,7 +419,11 @@ main:focus{outline:none}
 .foot{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .foot-legal{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--ink-2)}
 .foot-legal a{font-weight:700;text-underline-offset:3px}
-</style>"""
+.fact a{color:var(--rose-ink);font-weight:700;text-underline-offset:3px}
+.hero-link{color:var(--rose-ink);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
+</style>
+<style>
+""" + HAND_CSS + "</style>"
 
 HEAD = f"""<!doctype html>
 <html lang="he" dir="rtl" data-full-site>
@@ -375,6 +438,8 @@ HEAD = f"""<!doctype html>
 <link rel="preload" href="assets/fonts/assistant-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/frank-ruhl-libre-500-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ms-madi-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hand/hand.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="img/hand/on_{BASE}.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/fonts.css?v={VER}">
 """
 TAIL_HEAD = f"""
