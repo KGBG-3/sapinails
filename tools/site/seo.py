@@ -115,8 +115,10 @@ def treatments(page):
 
 def gallery(page):
     """The work photos on the home page: [(address of the large file, description)]."""
-    return [(m.group(2), html.unescape(m.group(1))) for m in
-            re.finditer(r'<button type="button" class="ph has-img zoom"[^>]*aria-label="הגדלה: ([^"]*)"><img src="([^"]*)"', page)]
+    works = [(m.group(2), html.unescape(m.group(1))) for m in
+             re.finditer(r'<button type="button" class="ph has-img zoom"[^>]*aria-label="הגדלה: ([^"]*)"><img src="([^"]*)"', page)]
+    if len(works) < 10: raise SystemExit(f'seo.gallery found {len(works)} work photos on the home page: the markup of the gallery changed, update the pattern')
+    return works
 
 
 def home_ld(page):
@@ -137,7 +139,7 @@ def home_ld(page):
             'founder': {'@type': 'Person', 'name': 'ספיר', 'jobTitle': 'טכנאית ציפורניים'},
             'sameAs': [INSTAGRAM],
             'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'מחירון', 'itemListElement': offers_ld(rows)},
-            'potentialAction': {'@type': 'ReserveAction', 'name': 'קביעת תור', 'target': {'@type': 'EntryPoint', 'urlTemplate': f'{SITE}/book/', 'inLanguage': 'he',
+            'potentialAction': {'@type': 'ReserveAction', 'name': 'קביעת תור', 'target': {'@type': 'EntryPoint', 'urlTemplate': f'{SITE}/book/',
                                 'actionPlatform': ['https://schema.org/DesktopWebPlatform', 'https://schema.org/MobileWebPlatform']}},
         },
         {'@type': 'WebSite', '@id': f'{SITE}/#website', 'url': home, 'name': NAME, 'alternateName': OTHER_NAMES, 'inLanguage': 'he', 'publisher': {'@id': studio}},
