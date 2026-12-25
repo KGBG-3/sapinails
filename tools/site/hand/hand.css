@@ -1,0 +1,292 @@
+/* ---------- the hand: the opening, choosing a set, and the set machine ----------
+   One hand carries the opening and the sets: it is sticky, so it stays in view while the page scrolls under it, and the nails on it change.
+   Everything here is measured from the screen, so the hand and what changes it are always seen together:
+   --H the height of the screen, --p one pixel of a 440 x 800 drawing, --w the width of the hand, --z the text size chosen in the accessibility menu (the page is zoomed by it) */
+:root{--z:1}
+html[data-ax-size="1"]{--z:1.15}
+html[data-ax-size="2"]{--z:1.3}
+body{overflow-x:visible}                 /* a body that scrolls by itself would not let the hand stay in place */
+@supports (overflow-x:clip){body{overflow-x:clip}}
+.tryon,.mach{--hdr:calc(72px + env(safe-area-inset-top,0px));--vw:calc(1vw / var(--z));--H:max(calc(100vh / var(--z)),600px);--deep:#8F2F54;position:relative;background:var(--bg)}
+@supports (height:1svh){.tryon,.mach{--H:max(calc(100svh / var(--z)),600px)}}
+.tryon{overflow:clip;isolation:isolate}
+.mach{overflow:hidden;scroll-margin-top:72px}
+.hdr .logo,.hdr:not(.solid) .logo{opacity:1;visibility:visible;pointer-events:auto}
+
+.hand{position:relative;aspect-ratio:1180/2455;width:var(--w);direction:ltr;pointer-events:none}
+.hand img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.hand .shade{inset:-6.11% auto auto -14.41%;width:128.81%;height:106.11%;transform:translate(2.4%,.8%)}
+.f{position:absolute}
+.f i{position:absolute;inset:0;background-repeat:no-repeat}
+{{FINGERS}}
+.nin{transform-origin:50% 92%;animation:nin .42s cubic-bezier(.2,.9,.3,1.25) both}
+.nout{animation:nout .26s linear both}
+@keyframes nin{from{opacity:0;transform:scale(.8,.72)}55%{opacity:1}to{opacity:1;transform:none}}
+@keyframes nout{to{opacity:0}}
+.hold{pointer-events:none}
+
+/* the opening */
+.hero{position:relative;--sbg:var(--bg)}
+.hero h1{position:relative;z-index:4;display:flex;flex-direction:column;align-items:flex-start;margin:0;text-align:start}
+.hero h1 em{font-style:normal;line-height:.74;padding-top:.05em}
+.say{z-index:4}
+.say p{margin:0;color:var(--ink-2);text-wrap:pretty}
+.say p i{font-style:normal}
+.say .btn-line{background:rgba(255,250,251,.5)}
+.say .btn-line:hover{background:var(--card)}
+.say .btn-line svg{animation:nudge 2.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(5px)}}
+
+/* the ribbon */
+.rib{display:flex;align-items:center;direction:ltr;overflow:hidden;background:#B8456E url(img/hand/print.webp) 0 0/210px;border-block:3px solid var(--card);background-clip:padding-box;box-shadow:0 16px 30px -18px rgba(143,47,84,.7);touch-action:pan-y}
+.track{display:flex;align-items:center;flex:none;will-change:transform;-webkit-user-select:none;user-select:none}
+.track span{direction:rtl;background:var(--card);color:var(--rose-ink);font-family:var(--font-display);font-weight:500;line-height:1;border-radius:99px;white-space:nowrap}
+.track img{flex:none;height:auto;transform:rotate(24deg)}
+.track img:nth-of-type(even){transform:rotate(-20deg)}
+.u{display:block;aspect-ratio:168/408;background-size:500% 100%;background-repeat:no-repeat;background-position:0 0}
+.u.index{background-position:25% 0}.u.middle{background-position:50% 0}.u.ring{background-position:75% 0}.u.pinky{background-position:100% 0}
+.later .u{background-image:none!important}          /* pictures that are not needed yet wait for the ones that are */
+
+/* what is on the hand now */
+.pick{position:relative;z-index:2}
+.pick h2{margin:0}
+.now small{display:block;color:var(--ink-2)}
+.now b{display:block;font-family:var(--font-display);font-weight:500;line-height:1.04;color:var(--rose);text-wrap:balance}
+.now button{display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;text-align:start;font-weight:700;line-height:1.2;color:var(--rose-ink);min-height:44px}
+.now button[hidden]{display:none}
+.now button img{border-radius:50%;object-fit:cover;border:2px solid var(--card);flex:none}
+.now button span{text-decoration:underline;text-underline-offset:3px}
+
+/* the shelf */
+.shelf{position:relative;z-index:6;background:var(--bg-2)}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));touch-action:pan-y}
+.tile{display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:0;background:none;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.tile b{font-family:var(--font-hand);font-weight:400;line-height:1.2;text-align:center;white-space:nowrap}
+.fan{display:flex;direction:ltr;align-items:flex-end;justify-content:center;width:100%;border-bottom:solid #fff;filter:drop-shadow(0 4px 3px rgba(94,22,54,.2))}
+.fan img,.fan .u{transition:transform .3s cubic-bezier(.2,.9,.3,1.3);transform-origin:50% 100%}
+.tile[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 2px var(--rose),0 10px 18px -12px rgba(143,47,84,.8);color:var(--rose-ink)}
+.tile[aria-pressed=true] .fan{border-color:transparent}
+.tile:focus-visible{outline-offset:1px}
+.alts{display:flex;justify-content:flex-start;gap:8px}
+.alts a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line-strong);border-radius:99px;color:var(--rose-ink);font-family:var(--font-hand);line-height:1.1;text-decoration:none;white-space:nowrap}
+.alts a:hover{border-color:var(--rose);background:var(--card)}
+.alts svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shelf-note{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.4}
+
+/* the machine */
+.box{position:relative;z-index:3;background:linear-gradient(180deg,#DE95AE 0,#C65D84 30%,#A93E65 100%)}
+.sign{display:flex;align-items:center;gap:10px}
+.sign::before,.sign::after{content:"";flex:1;height:8px;background:radial-gradient(circle at 5px 4px,#fff 0 2.4px,transparent 3px) 0 0/15px 8px repeat-x}
+.sign b{background:var(--ink);color:#fff;font-family:var(--font-display);font-weight:500;line-height:1;border-radius:99px;box-shadow:0 0 0 2px var(--card)}
+.win{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px 7px 2px;border-radius:17px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.glass{position:relative;height:var(--rh);border-radius:9px;overflow:hidden;background:linear-gradient(90deg,#F0C9D5,#FFFAFB 26% 74%,#F0C9D5)}
+.glass::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(94,22,54,.42),transparent 25% 75%,rgba(94,22,54,.42))}
+.rs{will-change:transform}
+.cell{height:var(--rh);display:grid;place-items:center}
+.cell .u{height:103%;margin-top:-6%}
+.reel>span{display:block;text-align:center;color:var(--bg);line-height:1}
+.reel.hit .glass{animation:hit .28s ease-out}
+@keyframes hit{40%{transform:translateY(3px) scale(1.03)}}
+.out{display:grid;align-items:center;color:#fff}
+.out b{display:block;font-family:var(--font-display);font-weight:500;line-height:1.05}
+.out p{margin:2px 0 0;line-height:1.3}
+#spin{touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0;border-radius:50%;border-style:solid;border-color:var(--card);background:radial-gradient(circle at 34% 16%,#FFD9E6,#DB6890 24%,#BE4B74 52%,#8F2F54);color:#fff;font-family:var(--font-display);font-weight:500;line-height:1;text-shadow:0 1px 5px rgba(94,22,54,.65);box-shadow:0 10px 18px -8px rgba(70,22,44,.8);transition:transform .15s,filter .15s}
+#spin:active{transform:translateY(2px) scale(.96)}
+#spin[aria-disabled]{filter:saturate(.6)}
+#spin:focus-visible{outline-color:#fff}
+.petal{position:absolute;z-index:7;top:-10px;width:15px;height:21px;border-radius:70% 0 70% 0;background:linear-gradient(135deg,#FFE3EC,#D9809F);pointer-events:none;animation:fall var(--d) cubic-bezier(.3,.2,.7,1) both}
+@keyframes fall{from{opacity:0;transform:translate(0,-10px) rotate(0)}12%{opacity:1}80%{opacity:1}to{opacity:0;transform:translate(var(--dx),380px) rotate(var(--r))}}
+
+/* ---------- a phone, and any upright screen ---------- */
+@media (max-width:899.98px) and (orientation:portrait),(max-width:639.98px){
+  .w-only{display:none!important}
+  .tryon,.mach{
+    --p:min(100 * var(--vw) / 440,(var(--H) - var(--hdr)) / 728);
+    --t:min(100 * var(--vw) / 402,var(--H) / 770);
+    --f:min(max(13px,14.5 * var(--p)),3.5 * var(--vw));                       /* the names on the shelf */
+    --side:max(16px,20 * var(--p));
+    --col:calc(100 * var(--vw) - .725 * var(--w) - var(--side));               /* the words stand right of the index finger, above the thumb */
+  }
+  .hand{position:absolute;left:0;top:clamp(0px,.6 * (var(--a) - .957 * var(--w)),48px)}          /* room that is left over goes above the nails */
+
+  /* the opening fills one screen. The hand starts under the name, and when the page moves it stops under the header */
+  .tryon{
+    --shelf:calc(290 * var(--p) + 2.4 * var(--f) + 44px);
+    --a:calc(var(--H) - var(--hdr) - var(--shelf));                           /* the room for the hand once the shelf is up */
+    --w:min(.995 * var(--a),86 * var(--vw));
+    --h1:calc(188.5 * var(--t));
+    --air:calc(.3 * max(0px,var(--H) - 770 * min(100 * var(--vw) / 440,var(--H) / 770)));
+    --hy:calc(var(--hdr) + var(--air) + var(--h1));
+  }
+  .run{position:relative}
+  .hold{position:absolute;inset:0;z-index:3}
+  .tryon .hold::before{content:"";display:block;height:var(--hy)}
+  .tryon .stand{position:sticky;top:var(--hdr);height:var(--a)}
+  .hero{height:var(--H);padding-top:calc(var(--hdr) + var(--air))}
+  .hero h1{height:var(--h1);padding-inline-start:var(--side)}
+  .hero h1 span{font-size:calc(66 * var(--t));line-height:1.06}
+  .hero h1 em{font-size:calc(150 * var(--t));margin-right:calc(9 * var(--p))}
+  .say{position:absolute;top:calc(var(--hy) + .025 * var(--w));right:var(--side);width:var(--col)}
+  .say p{font-size:max(14.5px,15.6 * var(--t));line-height:1.38}
+  .say p::before{content:"";float:left;width:max(0px,var(--col) + var(--side) - 176 * var(--t));height:calc(20 * var(--t))}          /* the first line makes room for the tail of the p in Sapir */
+  .say .btn{display:flex;min-height:max(46px,50 * var(--p));padding:0 8px;font-size:max(15.5px,17 * var(--p));margin-top:calc(12 * var(--p))}
+  .say .btn+.btn{margin-top:calc(9 * var(--p))}
+  .rib{position:absolute;z-index:5;left:-3vw;right:-3vw;bottom:calc(24 * var(--p));height:calc(56 * var(--p));transform:rotate(-2.4deg)}
+  .track span{font-size:calc(19 * var(--p));padding:calc(7 * var(--p)) calc(15 * var(--p)) calc(8 * var(--p))}
+  .track img{width:calc(17 * var(--p));margin:0 calc(13 * var(--p))}
+
+  /* choosing a set: the title and the hand above, the ten sets on two shelves below, all on one screen.
+     The words wait beside the hand, under the background of the opening. The ribbon goes up like a curtain and uncovers them, so no words ever pass over the nails.
+     From back to front: these words 1, the background of the opening 2, the hand 3, the words of the opening 4, the ribbon 5, the shelf 6 */
+  .dock{margin-top:calc(58 * var(--p));height:var(--a);scroll-margin-top:var(--hdr)}
+  .layer{position:absolute;inset:0;z-index:1}
+  .layer::before{content:"";display:block;height:var(--hy)}
+  .pick{height:var(--a)}
+  .tryon .pick{position:sticky;top:var(--hdr)}
+  .hero::before{content:"";position:absolute;z-index:2;inset:0 0 calc(52 * var(--p));background:var(--bg)}
+  .hero .ro{z-index:2}
+  .hero .low{z-index:1}
+  .pick h2{position:absolute;top:calc(9 * var(--p));right:var(--side);width:calc(44 * var(--vw));font-size:calc(38 * var(--p));line-height:1.06}
+  .now{position:absolute;top:calc(97 * var(--p));right:var(--side);width:var(--col);font-size:max(14px,15.5 * var(--p));line-height:1.35}
+  .now small{font-size:max(13px,14 * var(--p))}
+  .now b{font-size:calc(28 * var(--p))}
+  .now button{margin-top:calc(5 * var(--p));font-size:max(13px,14 * var(--p))}
+  .now button img{width:calc(44 * var(--p));height:calc(44 * var(--p))}
+  .now .btn{display:flex;width:100%;min-height:max(46px,48 * var(--p));margin-top:calc(10 * var(--p));padding:0 6px;font-size:max(15.5px,16.5 * var(--p))}
+  .shelf{padding:calc(12 * var(--p)) 12px 58px;border-radius:calc(28 * var(--p)) calc(28 * var(--p)) 0 0;box-shadow:0 -16px 28px -20px rgba(143,47,84,.55)}
+  .shelf>*{max-width:calc(560 * var(--p));margin-inline:auto}
+  .tiles{row-gap:calc(4 * var(--p))}
+  .tile{gap:calc(6 * var(--p));padding:calc(12 * var(--p)) 0 calc(7 * var(--p));border-radius:calc(18 * var(--p))}
+  .tile b{font-size:var(--f)}
+  .fan{height:calc(102.5 * var(--p));border-bottom-width:calc(3.5 * var(--p))}
+  .fan .u{display:none}
+  .fan img{height:calc(118 * var(--p));width:auto;max-width:none;margin-bottom:0}
+  .tile[aria-pressed=true] img{transform:scale(1.09)}
+  .alts{margin-top:calc(7 * var(--p));padding-inline:2px}
+  .alts a{font-size:max(13.5px,15 * var(--p))}
+  .shelf-note{margin-top:calc(12 * var(--p) + 6px);text-align:center;text-wrap:balance}
+
+  /* the machine stands on the bottom of the screen, its button under the right thumb */
+  .mach{
+    --boxh:calc(326 * var(--p) + 9px + max(13px,14 * var(--p)));
+    --a:calc(var(--H) - var(--hdr) - var(--boxh));
+    --w:min(.995 * var(--a),86 * var(--vw));
+    --rh:calc(128 * var(--p));
+    padding-bottom:56px;
+  }
+  .mach .hold{z-index:1;inset:0 0 auto;height:calc(var(--a) + .5 * var(--boxh));overflow:hidden}
+  .box{padding:calc(12 * var(--p)) 14px calc(14 * var(--p));border-radius:calc(30 * var(--p));box-shadow:inset 0 2px 0 rgba(255,255,255,.75),0 -16px 30px -18px rgba(143,47,84,.7)}
+  .box>*{max-width:calc(560 * var(--p));margin-inline:auto}
+  .sign{margin-bottom:calc(9 * var(--p))}
+  .sign b{font-size:calc(20 * var(--p));padding:calc(7 * var(--p)) calc(17 * var(--p)) calc(8 * var(--p))}
+  .reel>span{font-size:max(13px,14 * var(--p));padding:calc(6 * var(--p)) 0}
+  .out{grid-template-columns:auto minmax(0,1fr);gap:16px;min-height:calc(104 * var(--p));padding:calc(12 * var(--p)) 4px 0 max(0px,54px - 6 * var(--p))}          /* the accessibility button floats in the left corner */
+  .out b{font-size:calc(28 * var(--p))}
+  .out p{font-size:max(14px,15.5 * var(--p))}
+  #spin{width:calc(104 * var(--p));height:calc(104 * var(--p));font-size:calc(25 * var(--p));border-width:calc(5 * var(--p))}
+
+  @media (max-width:379px){.alts a{padding:0 10px;gap:5px}.alts svg{width:21px;height:21px}}
+  @media (max-height:700px){
+    .say{top:calc(var(--hy) + 2px)}
+    .say p i{display:none}                                                   /* the end of the sentence, where it would push the buttons onto the thumb */
+    .say .btn{min-height:44px;margin-top:9px}
+    .say .btn+.btn{margin-top:7px}
+  }
+  @media (max-height:600px){.say .btn+.btn{display:none}}
+  /* on a shorter or a very narrow screen the booking button stands beside the thumb and not above it */
+  @media (max-width:339px){.say .btn svg,.alts svg{display:none}}
+  @media (min-aspect-ratio:11/20),(max-width:339px){
+    .tryon,.mach{--bk:max(106px,112 * var(--p));--w:min(.995 * var(--a),86 * var(--vw),(100 * var(--vw) - var(--side) - var(--bk) - 10px) / .9525)}
+    .now .btn{width:var(--bk);margin-top:calc(12 * var(--p))}
+  }
+}
+
+/* ---------- a computer, and a phone lying on its side: the hand on the left, the words on the right ---------- */
+@media (min-width:900px),(min-width:640px) and (orientation:landscape){
+  .p-only{display:none!important}
+  .tryon,.mach{
+    --w:min(35 * var(--vw),470px,1.05 * (var(--H) - var(--hdr)));
+    --edge:max(8px,(100 * var(--vw) - 1120px) / 2);
+    --lx:max(8px,var(--edge) - 30px);
+    --gap:max(24px,min(56px,3.6 * var(--vw)));
+  }
+  .say,.pick,.shelf,.box,.hero h1{margin-left:calc(var(--lx) + var(--w) + var(--gap));margin-right:max(40px,var(--edge) + 40px)}
+  .hold{position:absolute;inset:0 auto 0 var(--lx);width:var(--w);z-index:3}
+  .stand{position:sticky;top:calc(var(--hdr) + 12px);height:min(640px,var(--H) - var(--hdr) - 12px);margin-top:calc(var(--hdr) + 12px)}          /* its lower part hangs out below, and melts into the page where the sets end */
+  .tryon{padding-bottom:110px}
+  .tryon::after{content:"";position:absolute;z-index:3;inset:auto 0 0;height:150px;background:linear-gradient(rgba(247,218,226,0),var(--bg) 82%);pointer-events:none}
+  .hero{height:var(--H);max-height:900px;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--hdr) - 20px) 0 96px}
+  .hero h1 span{font-size:clamp(46px,min(7.4 * var(--vw),12.5 * var(--H) / 100),104px);line-height:1.06}
+  .hero h1 em{font-size:clamp(110px,min(17.5 * var(--vw),30 * var(--H) / 100),250px);margin-right:12px;padding-bottom:.21em}
+  .say{display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:relative}
+  .say p{flex:1 1 100%;font-size:clamp(17px,1.6 * var(--vw),21px);line-height:1.55;max-width:28em}
+  .say .btn{min-height:56px;font-size:18px}
+  .say .hero-link{flex:1 1 100%}
+  .rib{position:absolute;z-index:5;left:-2vw;right:-2vw;bottom:6px;height:64px;transform:rotate(-1.4deg)}
+  .track span{font-size:21px;padding:8px 17px 9px}
+  .track img{width:18px;margin:0 15px}
+  .pick{padding-top:104px;scroll-margin-top:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .pick h2{font-size:clamp(40px,5.2 * var(--vw),68px);text-align:start}
+  .pick .sub{margin:-6px 0 0;font-size:18px;color:var(--ink-2)}
+  .now{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;justify-items:start;gap:0 clamp(12px,2 * var(--vw),24px)}
+  .now small{font-size:15px;line-height:1.25}
+  .now b{grid-area:2/1;font-size:clamp(24px,2.4 * var(--vw),30px);white-space:nowrap}
+  .now button{grid-area:1/2/3/3;font-size:16px}
+  .now button img{width:48px;height:48px}
+  .now .btn{grid-area:1/3/3/4;min-height:48px}
+  .shelf{margin-top:20px;border-radius:26px;padding:20px 18px 20px}
+  .tiles{gap:12px 6px}
+  .tile{padding:16px 2px 10px;gap:8px;border-radius:18px;transition:background-color .15s}
+  .tile:hover{background:rgba(255,250,251,.75)}
+  .tile[aria-pressed=true]{background:var(--card)}
+  .tile b{font-size:clamp(14px,1.5 * var(--vw),17px)}
+  .fan{border-bottom-width:4px}
+  .fan img{display:none}
+  .fan .u{width:36%;margin:0 -3.5% -4%}
+  .fan .ring{transform:rotate(-7deg)}
+  .fan .index{transform:rotate(7deg)}
+  .tile[aria-pressed=true] .ring{transform:rotate(-11deg)}
+  .tile[aria-pressed=true] .middle{transform:translateY(-5%)}
+  .tile[aria-pressed=true] .index{transform:rotate(11deg)}
+  .alts{margin-top:16px;gap:10px}
+  .alts a{font-size:16px;padding:0 18px}
+  .shelf-note{margin-top:14px}
+  .mach{padding-block:20px 84px;min-height:min(var(--H),860px);scroll-margin-top:20px}
+  .mach .hold{z-index:1}
+  .mach .stand{position:absolute;top:70px;margin:0}
+  .box{--rh:clamp(120px,14.5 * var(--vw),200px);margin-top:22px;border-radius:28px;padding:17px 17px 18px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),inset 0 0 0 7px rgba(143,47,84,.2),0 30px 44px -26px rgba(143,47,84,.85)}
+  .sign{margin:0 6px 12px}
+  .sign b{font-size:21px;padding:8px 18px 9px}
+  .reel>span{font-size:14px;padding:7px 0 8px}
+  .out{grid-template-columns:auto minmax(0,1fr);gap:20px;padding:16px 7px 0}
+  .out b{font-size:30px}
+  .out p{font-size:16px}
+  #spin{width:112px;height:112px;font-size:26px;border-width:5px}
+}
+/* a phone on its side has no room for a full opening */
+@media (min-width:640px) and (max-height:560px) and (orientation:landscape){
+  .hero{height:auto;min-height:var(--H);max-height:none}
+  .stand{height:calc(100vh / var(--z) - var(--hdr) - 12px)}
+}
+
+@media (min-width:900px){.nav a{white-space:nowrap}}
+@media (min-width:900px) and (max-width:1080px){.nav{gap:0}.nav a{padding-inline:9px;font-size:15.5px}.hdr-in{gap:8px}}
+
+/* ---------- the booking button on top steps aside while the page itself shows one ---------- */
+.hdr-cta{transition:background-color .15s,transform .15s,opacity .25s,visibility .25s}
+.hdr.bare .hdr-cta{opacity:0;visibility:hidden}
+
+/* ---------- the accessibility menu ---------- */
+html.ax-contrast .hero,html.ax-contrast .tryon,html.ax-contrast .mach{background:#fff}
+html.ax-contrast .tryon::after{background:linear-gradient(rgba(255,255,255,0),#fff 82%)}
+html.ax-contrast .rib{background:#5E0A31;box-shadow:none}
+html.ax-contrast .shelf{border:2px solid #000;box-shadow:none}
+html.ax-contrast .tile[aria-pressed=true]{box-shadow:0 0 0 3px #000}
+html.ax-contrast .fan{border-color:#000}
+html.ax-contrast .alts a{border:2px solid #000;background:#fff}
+html.ax-contrast .box{background:#5E0A31;box-shadow:none;border:2px solid #000}
+html.ax-contrast #spin{background:#fff;color:#000;border-color:#000;text-shadow:none;box-shadow:none}
+@media (max-width:639.98px){html[data-ax-size="2"] :is(.say .btn-rose,.alts) svg{display:none}}
+html.ax-font .hero h1{justify-content:center}
+html.ax-font .hero h1 em{padding:0;line-height:1.1;margin-right:0}
+html.ax-font .tile b,html.ax-font .alts a{letter-spacing:-.02em}
