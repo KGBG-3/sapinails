@@ -37,6 +37,26 @@ body = src[src.index('<svg class="defs"'):].rstrip()
 css = sub(css, '--ink-3:#A48D98', '--ink-3:#7A5A68')
 css = sub(css, ':focus-visible{outline:3px solid var(--rose);outline-offset:3px}', ':focus-visible{outline:3px solid var(--rose-ink);outline-offset:3px}')
 
+# ---------- gallery layout: the special designs large, the classic ones small ----------
+css = sub(css, '''.gal{columns:2;column-gap:14px}
+@media (min-width:760px){.gal{columns:3;column-gap:18px}}
+.gal-item{break-inside:avoid;margin-bottom:14px;border-radius:20px;overflow:hidden}
+@media (min-width:760px){.gal-item{margin-bottom:18px}}
+.gal-item .ph{width:100%}
+.r-45{aspect-ratio:4/5}.r-11{aspect-ratio:1/1}.r-34{aspect-ratio:3/4}.r-23{aspect-ratio:2/3}
+''', '''.gal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.gal-item{position:relative;width:100%;margin:0;border-radius:20px;overflow:hidden}
+.g-l{grid-column:span 6;aspect-ratio:4/5}
+.g-m{grid-column:span 3;aspect-ratio:4/5}
+.g-s{grid-column:span 2;aspect-ratio:1/1;border-radius:16px}
+.gal-item .ph{position:absolute;inset:0;width:100%;height:100%}
+@media (min-width:760px){
+  .gal{grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+  .g-l{grid-row:span 2;aspect-ratio:auto}
+  .g-s{border-radius:20px}
+}
+''')
+
 # ---------- booking buttons go to the booking page ----------
 wa_btn = re.compile(r'<a class="btn btn-rose( hdr-cta)?" href="' + re.escape(WA_HELLO) + r'" target="_blank" rel="noopener noreferrer">(.*?)</a>', re.S)
 found = wa_btn.findall(body)
@@ -72,28 +92,40 @@ body = sub(body, '<div class="rows"><div class="row"><div class="row-t"><span cl
 ABOUT_ALT = 'הידיים של ספיר: ציפורניים ארוכות בלבן חלבי עם פפיונים קטנים, ליד פרחים סגולים'
 body = sub(body, '<div class="studio-photo ph"><span class="ph-l">תמונה: הסטודיו</span></div>',
            f'<div class="studio-photo ph has-img"><img src="img/sapir-720.jpg" srcset="img/sapir-720.jpg 720w, img/sapir-1200.jpg 1200w" sizes="(min-width:900px) 480px, 90vw" width="720" height="900" alt="{ABOUT_ALT}" loading="lazy" decoding="async"></div>')
-WORKS = [  # file, aspect class, width x height of the small file, description
-    ('w13', 'r-34', 640, 853, 'פרנץ׳ אדום על בסיס ניוד'),
-    ('w01', 'r-11', 640, 640, 'ציפורניים ארוכות בלבן חלבי'),
-    ('w12', 'r-34', 640, 853, 'ורוד עז, עם דוגמת נמר על שתי ציפורניים'),
-    ('w03', 'r-34', 640, 853, 'עיצוב פסטל עם רוחות קטנות ונצנצים'),
-    ('w04', 'r-11', 640, 640, 'ניוד עם נקודות לבנות על שחור'),
-    ('w10', 'r-45', 640, 800, 'ציפורניים ארוכות בגוון קרם, ליד עציץ'),
-    ('w02', 'r-11', 640, 640, 'לק ג׳ל אדום בוהק, ציפורניים מחודדות'),
-    ('w06', 'r-34', 640, 853, 'פרנץ׳ לבן על בסיס ורוד'),
-    ('w11', 'r-11', 640, 640, 'לבן חלבי עם פפיון קטן ופנינים'),
-    ('w05', 'r-11', 640, 640, 'ורוד פוקסיה עם עיצוב שיש'),
-    ('w07', 'r-34', 640, 853, 'נקודות בשחור ולבן'),
-    ('w08', 'r-45', 640, 800, 'ניוד אפרסק טבעי'),
-    ('w09', 'r-34', 640, 853, 'פרנץ׳ עדין בוורוד'),
+# The special designs come first and large, the classic colours and French tips follow, small.
+# Tile sizes: l = the full width on a phone, half the width and two rows on a computer; m = a half, a quarter; s = a third, a sixth.
+# The rows come out full on both only in this pattern: l mmmmmm l mm, and then s in sixes. Check it again when adding or moving a work.
+WORKS = [  # file, tile size, width x height of the small file, what stays in view when the tile cuts the photo, description
+    ('w16', 'l', 640, 800, '', 'ורוד בהיר עם קצוות נצנצים ברוז גולד, בין פפיונים מסאטן'),
+    ('w14', 'm', 640, 800, '', 'בורדו עם מסגרת של נקודות בהירות'),
+    ('w12', 'm', 640, 853, '', 'ורוד עז, עם דוגמת נמר על שתי ציפורניים'),
+    ('w11', 'm', 640, 640, '0 50%', 'לבן חלבי עם פפיון קטן ופנינים'),
+    ('w07', 'm', 640, 853, '', 'נקודות בשחור ולבן'),
+    ('w04', 'm', 640, 640, '80% 50%', 'ניוד עם נקודות לבנות על שחור'),
+    ('w05', 'm', 640, 640, '20% 50%', 'ורוד פוקסיה עם עיצוב שיש'),
+    ('w03', 'l', 640, 853, '', 'עיצוב פסטל עם רוחות קטנות ונצנצים'),
+    ('w15', 'm', 640, 800, '', 'ניוד עם קצוות נצנצים'),
+    ('w13', 'm', 640, 853, '', 'פרנץ׳ אדום על בסיס ניוד'),
+    ('w02', 's', 640, 640, '', 'לק ג׳ל אדום בוהק, ציפורניים מחודדות'),
+    ('w06', 's', 640, 853, '50% 85%', 'פרנץ׳ לבן על בסיס ורוד'),
+    ('w01', 's', 640, 640, '', 'ציפורניים ארוכות בלבן חלבי'),
+    ('w08', 's', 640, 800, '50% 60%', 'ניוד אפרסק טבעי'),
+    ('w10', 's', 640, 800, '50% 10%', 'ציפורניים ארוכות בגוון קרם, ליד עציץ'),
+    ('w09', 's', 640, 853, '50% 60%', 'פרנץ׳ עדין בוורוד'),
 ]
+SIZES = {  # how wide each tile is on the screen, so the phone picks the right file
+    'l': '(min-width:1120px) 511px, (min-width:760px) 47vw, calc(100vw - 40px)',
+    'm': '(min-width:1120px) 247px, (min-width:760px) 23vw, 45vw',
+    's': '(min-width:1120px) 158px, (min-width:760px) 15vw, 29vw',
+}
 for n, *_ in WORKS:
     for w in (640, 1080):
         assert (ROOT / f'img/{n}-{w}.jpg').exists(), f'missing img/{n}-{w}.jpg'
 gal = ''.join(
-    f'<figure class="gal-item"><button type="button" class="ph has-img {r} zoom" data-full="img/{n}-1080.jpg" aria-label="הגדלה: {alt}">'
-    f'<img src="img/{n}-640.jpg" srcset="img/{n}-640.jpg 640w, img/{n}-1080.jpg 1080w" sizes="(min-width:760px) 33vw, 50vw" width="{w}" height="{h}" alt="{alt}" loading="lazy" decoding="async"></button></figure>'
-    for n, r, w, h, alt in WORKS)
+    f'<figure class="gal-item g-{t}"><button type="button" class="ph has-img zoom" data-full="img/{n}-1080.jpg" aria-label="הגדלה: {alt}">'
+    f'<img src="img/{n}-640.jpg" srcset="img/{n}-640.jpg 640w, img/{n}-1080.jpg 1080w" sizes="{SIZES[t]}" width="{w}" height="{h}" alt="{alt}" loading="lazy" decoding="async"'
+    + (f' style="object-position:{pos}"' if pos else '') + '></button></figure>'
+    for n, t, w, h, pos, alt in WORKS)
 body, k = re.subn(r'<div class="gal">.*?</div></div></div>(?=\s*<div class="gal-more">)', f'<div class="gal">{gal}</div>', body, count=1, flags=re.S)
 assert k == 1
 
@@ -260,11 +292,10 @@ EXTRA_CSS = """
 @media (hover:hover){.zoom:hover img{transform:scale(1.03)}}
 .zoom:focus-visible{outline:4px solid #fff;outline-offset:-4px}
 .gal-item:has(.zoom:focus-visible){outline:3px solid var(--rose-ink);outline-offset:3px}
-.gal-item{margin-inline:0;margin-top:0}
 .hours{display:flex;flex-direction:column;gap:2px;font-weight:700}
 .hours .d{display:inline-block;min-width:8.5em;font-weight:600;color:var(--ink-2)}
 .hours a{color:var(--rose-ink)}
-.lb{position:fixed;inset:0;z-index:80;background:rgba(36,20,28,.94);display:grid;place-items:center;padding:calc(56px + env(safe-area-inset-top,0px)) 12px calc(56px + env(safe-area-inset-bottom,0px))}
+.lb{position:fixed;inset:0;z-index:80;background:rgba(36,20,28,.94);display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:calc(56px + env(safe-area-inset-top,0px)) 12px calc(56px + env(safe-area-inset-bottom,0px))}
 .lb[hidden]{display:none}
 .lb img{max-width:min(94vw,900px);max-height:100%;width:auto;height:auto;border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
 .lb button{position:absolute;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff}

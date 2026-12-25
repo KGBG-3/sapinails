@@ -30,6 +30,9 @@ JOBS = [
     ('w11', 'd61035a7', 1, 0.5, GAL, (0.08, 0.02, 1.0, 0.71)),  # Sapir's hand, white with a bow; crop leaves out the thumb
     ('w12', '365d3692', 3 / 4, 0.5, GAL),                     # pink with leopard print
     ('w13', '8d5fb4bb', 3 / 4, 0.45, GAL),                    # red French tips
+    ('w14', '518f03df', 4 / 5, 0, GAL, (0.088, 0.098, 0.861, 0.823)),  # burgundy with a frame of dots; close enough to see the dots
+    ('w15', '38c40568', 4 / 5, 0, GAL, (0.098, 0.142, 0.899, 0.893)),  # nude with glitter tips; crop leaves out the dark corner
+    ('w16', '9e1e2423', 4 / 5, 0, GAL, (0.046, 0.073, 0.944, 0.916)),  # Sapir's own hands, baby pink with rose gold glitter tips, satin bows
 ]
 
 
