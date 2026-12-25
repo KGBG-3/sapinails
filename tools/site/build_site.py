@@ -8,9 +8,12 @@ fonts served from the site itself, and the accessibility work (skip link, keyboa
 menu and photo viewer, readable colours, links to the accessibility, privacy and terms pages).
 The opening, choosing a set and the set machine (the hand with the nails that change) are in tools/site/hand/;
 their pictures are made by tools/hand/.
-Run from the repository root:  python3 tools/site/build_site.py
+What search engines read (title, description, photo names, business data) is in seo.py.
+Run from the repository root:  python3 tools/site/build_site.py   and then  python3 tools/site/build_seo.py
 """
-import json, pathlib, re, urllib.parse
+import json, pathlib, re, sys, urllib.parse
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import seo
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 src = (ROOT / 'tools/site/source.html').read_text(encoding='utf-8')
@@ -93,27 +96,28 @@ body = sub(body, '<div class="rows"><div class="row"><div class="row-t"><span cl
 # ---------- photos ----------
 ABOUT_ALT = 'הידיים של ספיר: ציפורניים ארוכות בלבן חלבי עם פפיונים קטנים, ליד פרחים סגולים'
 body = sub(body, '<div class="studio-photo ph"><span class="ph-l">תמונה: הסטודיו</span></div>',
-           f'<div class="studio-photo ph has-img"><img src="img/sapir-720.jpg" srcset="img/sapir-720.jpg 720w, img/sapir-1200.jpg 1200w" sizes="(min-width:900px) 480px, 90vw" width="720" height="900" alt="{ABOUT_ALT}" loading="lazy" decoding="async"></div>')
+           f'<div class="studio-photo ph has-img"><img src="{seo.photo("sapir")}" srcset="{seo.srcset("sapir")}" sizes="(min-width:900px) 480px, 90vw" width="720" height="900" alt="{ABOUT_ALT}" loading="lazy" decoding="async"></div>')
 # The special designs come first and large, the classic colours and French tips follow, small.
 # Tile sizes: l = the full width on a phone, half the width and two rows on a computer; m = a half, a quarter; s = a third, a sixth.
 # The rows come out full on both only in this pattern: l mmmmmm l mm, and then s in sixes. Check it again when adding or moving a work.
-WORKS = [  # file, tile size, width x height of the small file, what stays in view when the tile cuts the photo, description
-    ('w16', 'l', 640, 800, '', 'ורוד בהיר עם קצוות נצנצים ברוז גולד, בין פפיונים מסאטן'),
-    ('w14', 'm', 640, 800, '', 'בורדו עם מסגרת של נקודות בהירות'),
-    ('w12', 'm', 640, 853, '', 'ורוד עז, עם דוגמת נמר על שתי ציפורניים'),
-    ('w11', 'm', 640, 640, '0 50%', 'לבן חלבי עם פפיון קטן ופנינים'),
-    ('w07', 'm', 640, 853, '', 'נקודות בשחור ולבן'),
-    ('w04', 'm', 640, 640, '80% 50%', 'ניוד עם נקודות לבנות על שחור'),
-    ('w05', 'm', 640, 640, '20% 50%', 'ורוד פוקסיה עם עיצוב שיש'),
-    ('w03', 'l', 640, 853, '', 'עיצוב פסטל עם רוחות קטנות ונצנצים'),
-    ('w15', 'm', 640, 800, '', 'ניוד עם קצוות נצנצים'),
-    ('w13', 'm', 640, 853, '', 'פרנץ׳ אדום על בסיס ניוד'),
+WORKS = [  # photo, tile size, width x height of the 640 file, what stays in view when the tile cuts the photo, description
+    # The description is what Google Images and screen readers get: say it is nails, then the colour and the design that are really in the photo.
+    ('w16', 'l', 640, 800, '', 'ציפורניים בוורוד בהיר עם קצוות נצנצים ברוז גולד, בין פפיונים מסאטן'),
+    ('w14', 'm', 640, 800, '', 'ציפורניים בבורדו עם מסגרת של נקודות בהירות'),
+    ('w12', 'm', 640, 853, '', 'ציפורניים בוורוד עז, עם דוגמת נמר על שתיים מהן'),
+    ('w11', 'm', 640, 640, '0 50%', 'ציפורניים בלבן חלבי עם פפיון קטן ופנינים'),
+    ('w07', 'm', 640, 853, '', 'ציפורניים בלבן שמנת עם דוגמת חיה בשחור'),
+    ('w04', 'm', 640, 640, '80% 50%', 'ציפורניים בניוד עם נקודות לבנות על שחור'),
+    ('w05', 'm', 640, 640, '20% 50%', 'ציפורניים בוורוד פוקסיה: עיצוב שיש ופרנץ׳ צבעוני'),
+    ('w03', 'l', 640, 853, '', 'ציפורניים בעיצוב פסטל עם רוחות קטנות ונצנצים'),
+    ('w15', 'm', 640, 800, '', 'ציפורניים בניוד עם קצוות נצנצים'),
+    ('w13', 'm', 640, 853, '', 'ציפורניים עם פרנץ׳ אדום על בסיס ניוד'),
     ('w02', 's', 640, 640, '', 'לק ג׳ל אדום בוהק, ציפורניים מחודדות'),
-    ('w06', 's', 640, 853, '50% 85%', 'פרנץ׳ לבן על בסיס ורוד'),
-    ('w01', 's', 640, 640, '', 'ציפורניים ארוכות בלבן חלבי'),
-    ('w08', 's', 640, 800, '50% 60%', 'ניוד אפרסק טבעי'),
-    ('w10', 's', 640, 800, '50% 10%', 'ציפורניים ארוכות בגוון קרם, ליד עציץ'),
-    ('w09', 's', 640, 853, '50% 60%', 'פרנץ׳ עדין בוורוד'),
+    ('w06', 's', 640, 853, '50% 85%', 'ציפורניים עם פרנץ׳ לבן על בסיס ורוד'),
+    ('w01', 's', 640, 640, '', 'ציפורניים ארוכות בלבן חלבי עם קצוות לבנים ואבנים קטנות'),
+    ('w08', 's', 640, 800, '50% 60%', 'ציפורניים בניוד אפרסק טבעי'),
+    ('w10', 's', 640, 800, '50% 10%', 'ציפורני סטילטו ארוכות בלבן חלבי ובצהוב חמאה'),
+    ('w09', 's', 640, 853, '50% 60%', 'ציפורניים עם פרנץ׳ עדין על בסיס ורוד'),
 ]
 SIZES = {  # how wide each tile is on the screen, so the phone picks the right file
     'l': '(min-width:1120px) 511px, (min-width:760px) 47vw, calc(100vw - 40px)',
@@ -121,11 +125,11 @@ SIZES = {  # how wide each tile is on the screen, so the phone picks the right f
     's': '(min-width:1120px) 158px, (min-width:760px) 15vw, 29vw',
 }
 for n, *_ in WORKS:
-    for w in (640, 1080):
-        assert (ROOT / f'img/{n}-{w}.jpg').exists(), f'missing img/{n}-{w}.jpg'
+    for w in seo.widths(n):
+        assert (ROOT / seo.photo(n, w)).exists(), f'missing {seo.photo(n, w)}: run make_webp.py'
 gal = ''.join(
-    f'<figure class="gal-item g-{t}"><button type="button" class="ph has-img zoom" data-full="img/{n}-1080.jpg" aria-label="הגדלה: {alt}">'
-    f'<img src="img/{n}-640.jpg" srcset="img/{n}-640.jpg 640w, img/{n}-1080.jpg 1080w" sizes="{SIZES[t]}" width="{w}" height="{h}" alt="{alt}" loading="lazy" decoding="async"'
+    f'<figure class="gal-item g-{t}"><button type="button" class="ph has-img zoom" data-id="{n}" data-full="{seo.photo(n)}" aria-label="הגדלה: {alt}">'
+    f'<img src="{seo.photo(n)}" srcset="{seo.srcset(n)}" sizes="{SIZES[t]}" width="{w}" height="{h}" alt="{alt}" loading="lazy" decoding="async"'
     + (f' style="object-position:{pos}"' if pos else '') + '></button></figure>'
     for n, t, w, h, pos, alt in WORKS)
 body, k = re.subn(r'<div class="gal">.*?</div></div></div>(?=\s*<div class="gal-more">)', f'<div class="gal">{gal}</div>', body, count=1, flags=re.S)
@@ -140,7 +144,7 @@ SETS = [  # id of the work, name
 BASE = 'w04'                                             # the set that is on the hand when the page opens
 SHOW = ['w11', 'w02', 'w05']                             # the sets that pass over the hand in the opening, before it comes back
 MIX = [['w06', 'w08', 'w12', 'w05'], ['w13', 'w02', 'w06'], ['w04', 'w07', 'w08'], ['w11', 'w03', 'w06'], ['w04', 'w13', 'w02']]     # the machine mixes only sets that sit well together
-RIBBON = [('לק ג׳ל', 'w13'), ('בנייה בג׳ל', 'w04'), ('פרנץ׳', 'w11'), ('ציורים', 'w05'), ('אבנים וצ׳ארמס', 'w03'), ('מניקור', 'w06'), ('הטיפול ה־7 מתנה', 'w12')]
+RIBBON = [('לק ג׳ל', 'w13'), ('בניית ציפורניים', 'w04'), ('פרנץ׳', 'w11'), ('ציורים', 'w05'), ('אבנים וצ׳ארמס', 'w03'), ('מניקור', 'w06'), ('הטיפול ה־7 מתנה', 'w12')]
 HAND_DIR = ROOT / 'tools/site/hand'
 for n, _ in SETS:
     for k in ('on', 'up', 'one', 'th'):
@@ -154,17 +158,18 @@ for f, v in meta['fingers'].items():
                    f'.{f}.f i{{background-size:{sW / w * 100:.3f}% {sH / h * 100:.3f}%;background-position:{v["sx"] / (sW - w) * 100:.3f}% 0}}')
 HAND_CSS = (HAND_DIR / 'hand.css').read_text(encoding='utf-8').replace('{{FINGERS}}', '\n'.join(fingers))
 name = dict(SETS)
+# class "deco": pictures that only decorate. It keeps them out of the sitemap, and tells check_seo.py that they need no description
 up = lambda f, n: f'<i class="u {f}" style="background-image:url(img/hand/up_{n}.webp)"></i>'
 FINGERS = [('thumb', 'אגודל'), ('index', 'אצבע'), ('middle', 'אמה'), ('ring', 'קמיצה'), ('pinky', 'זרת')]
 part = {
     'CAL': CAL,
-    'HAND': f'<div class="hand"><img class="shade" src="img/hand/shade.webp" width="304" height="521" alt=""><img src="img/hand/hand.webp" width="{hW}" height="{hH}" alt="">'
+    'HAND': f'<div class="hand"><img class="deco shade" src="img/hand/shade.webp" width="304" height="521" alt=""><img class="deco" src="img/hand/hand.webp" width="{hW}" height="{hH}" alt="">'
             + ''.join(f'<div class="f {f}"><i style="background-image:url(img/hand/on_{BASE}.webp)"></i></div>' for f, _ in reversed(FINGERS)) + '</div>',
-    'NOW': f'<div class="now"><small>על היד עכשיו</small><b>{name[BASE]}</b><button type="button" data-work="{BASE}"><img src="img/hand/th_{BASE}.webp" width="44" height="44" alt=""><span>לצילום המקורי</span></button>'
+    'NOW': f'<div class="now"><small>על היד עכשיו</small><b>{name[BASE]}</b><button type="button" data-work="{BASE}"><img class="deco" src="img/hand/th_{BASE}.webp" width="44" height="44" alt=""><span>לצילום המקורי</span></button>'
            '<a class="btn btn-rose" href="book/">לקביעת תור</a></div>',
-    'TILES': ''.join(f'<button class="tile" type="button" data-set="{n}" aria-pressed="{str(n == BASE).lower()}"><span class="fan"><img src="img/hand/one_{n}.webp" width="168" height="408" alt="" loading="lazy" decoding="async">'
+    'TILES': ''.join(f'<button class="tile" type="button" data-set="{n}" aria-pressed="{str(n == BASE).lower()}"><span class="fan"><img class="deco" src="img/hand/one_{n}.webp" width="168" height="408" alt="" loading="lazy" decoding="async">'
                      f'{up("ring", n)}{up("middle", n)}{up("index", n)}</span><b>{t}</b></button>' for n, t in SETS),
-    'RIBBON': ''.join(f'<span>{t}</span><img src="img/hand/one_{n}.webp" width="17" height="41" alt="">' for t, n in RIBBON) * 4,
+    'RIBBON': ''.join(f'<span>{t}</span><img class="deco" src="img/hand/one_{n}.webp" width="17" height="41" alt="">' for t, n in RIBBON) * 4,
     'REELS': ''.join(f'<div class="reel"><div class="glass"><div class="rs"><div class="cell">{up(f, BASE)}</div></div></div><span>{t}</span></div>' for f, t in FINGERS),
     'WA_PHOTO': 'https://api.whatsapp.com/send?phone=972543439530&amp;text=' + urllib.parse.quote('היי ספיר, יש לי תמונה של עיצוב שאני רוצה'),
 }
@@ -173,7 +178,8 @@ def fill(file):
     for k, v in part.items(): t = t.replace('{{' + k + '}}', v)
     assert '{{' not in t, t[t.index('{{'):][:40]
     return t
-# the opening takes the place of the old one; the machine comes after the gallery
+# the opening takes the place of the old one; the machine comes after the gallery.
+# The h1 is in opening.html: it says what and where, in the words people search for (tools/tests/check_seo.py checks it).
 a, b = body.index('<section class="hero"'), body.index('<div class="wrap facts">')
 body = body[:a] + fill('opening.html') + '\n\n' + body[b:]
 body = sub(body, '<section class="sec lt" id="club"', fill('machine.html') + '\n\n<section class="sec lt" id="club"')
@@ -286,6 +292,29 @@ function priceRows(list) {
 /* a screen reader hears each price list as a list */
 const listRoles = () => document.querySelectorAll('.rows').forEach(r => { r.setAttribute('role', 'list'); [...r.children].forEach(c => c.setAttribute('role', 'listitem')); });
 listRoles();
+/* the same live prices and hours in the data that search engines read (the script tag with the id "ld", made by tools/site/seo.py) */
+function ldSync(services, hours) {
+  const el = document.getElementById('ld');
+  if (!el) return;
+  try {
+    const data = JSON.parse(el.textContent), shop = data['@graph'][0];
+    const EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const list = (services || []).filter(s => s.price != null);
+    if (list.length) {
+      shop.hasOfferCatalog.itemListElement = list.map(s => {
+        const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(s.name || ''), note = DESC[s.id] || (m ? m[2] : '');
+        return { '@type': 'Offer', price: Number(s.price), priceCurrency: 'ILS', url: shop.url + 'book/', itemOffered: { '@type': 'Service', name: m ? m[1] : s.name, ...(note ? { description: note } : {}) } };
+      });
+      const p = list.map(s => Number(s.price));
+      shop.priceRange = `${Math.min(...p)}–${Math.max(...p)} ₪`;
+    }
+    if (hours && Object.keys(hours).length) {
+      shop.openingHoursSpecification = EN.flatMap((day, d) => ((hours[String(d)] || []).length ? hours[String(d)] : [{ from: '00:00', to: '00:00' }])
+        .map(w => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: day, opens: w.from, closes: w.to })));
+    }
+    el.textContent = JSON.stringify(data);
+  } catch (_) {}
+}
 if (CFG.url && CFG.key) {
   fetch(CFG.url + '/rest/v1/rpc/public_info', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: '{}' })
     .then(r => (r.ok ? r.json() : null))
@@ -294,6 +323,7 @@ if (CFG.url && CFG.key) {
       if (Array.isArray(info.services) && info.services.length) { $('#svcRows').innerHTML = priceRows(info.services); listRoles(); }
       const h = info.settings && info.settings.hours;
       if (h && Object.keys(h).length) $('#hours').innerHTML = hoursHTML(h);
+      ldSync(info.services, h);
     })
     .catch(() => {});
 }
@@ -321,7 +351,7 @@ if (zooms.length) {
   const open = i => { back = document.activeElement; show(i); lb.hidden = false; rest(true); document.body.style.overflow = 'hidden'; lb.querySelector('.lb-x').focus(); };
   const close = () => { lb.hidden = true; img.removeAttribute('src'); rest(false); document.body.style.overflow = ''; if (back) back.focus(); };
   zooms.forEach((b, i) => b.addEventListener('click', () => open(i)));
-  openWork = id => { const i = zooms.findIndex(b => b.dataset.full.includes(id + '-')); if (i >= 0) open(i); };
+  openWork = id => { const i = zooms.findIndex(b => b.dataset.id === id); if (i >= 0) open(i); };
   lb.addEventListener('click', e => {
     if (e.target.closest('.lb-prev')) show(cur - 1);
     else if (e.target.closest('.lb-next')) show(cur + 1);
@@ -397,22 +427,11 @@ HEAD = f"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>sapinails.il · ציפורניים בקליניקה פרטית בתל אביב</title>
-<meta name="description" content="לק ג׳ל, בנייה, מניקור ועיצובים בקליניקה פרטית בתל אביב. מחירון, עבודות, כרטיסיית מועדון וקביעת תור אונליין.">
-<meta name="theme-color" content="#F7DAE2">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="sapinails.il">
-<meta property="og:locale" content="he_IL">
-<meta property="og:title" content="sapinails.il 💅">
-<meta property="og:description" content="לק ג׳ל, בנייה ומניקור בקליניקה פרטית בתל אביב. קביעת תור אונליין.">
-<meta property="og:url" content="https://sapinails.co.il/">
-<meta property="og:image" content="https://sapinails.co.il/og/home.jpg?v=2">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+{seo.head('', seo.HOME_TITLE, seo.HOME_DESC, share_title='sapinails.il 💅', share_desc='לק ג׳ל, בניית ציפורניים ומניקור בקליניקה פרטית בתל אביב. קביעת תור אונליין.')}<meta name="theme-color" content="#F7DAE2">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="admin/icon-180.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/assistant-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/frank-ruhl-libre-500-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ms-madi-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -427,7 +446,7 @@ TAIL_HEAD = f"""
 <body>
 """
 
-page = HEAD + css + EXTRA_CSS + TAIL_HEAD + body + '\n</body>\n</html>\n'
+page = HEAD + css + EXTRA_CSS + TAIL_HEAD.replace('</head>', seo.home_ld(body) + '</head>') + body + '\n</body>\n</html>\n'
 assert 'fonts.googleapis' not in page and 'fonts.gstatic' not in page
 assert 'img/about-' not in page
 (ROOT / 'index.html').write_text(page, encoding='utf-8')

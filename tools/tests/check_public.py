@@ -4,7 +4,7 @@ Run:  python3 tools/tests/check_public.py     (needs Playwright with Chromium, a
 import re, sys, pathlib, urllib.parse
 from playwright.sync_api import sync_playwright
 from harness import *
-PAGES = ['index.html', 'book/', 'accessibility/', 'privacy/', 'terms/', 'k/6/0/', 'k/6/3/', 'k/6/6/?c=7', 'k/3/1/', 'k/12/12/']
+PAGES = ['index.html', 'book/', 'accessibility/', 'privacy/', 'terms/', '404.html', 'k/6/0/', 'k/6/3/', 'k/6/6/?c=7', 'k/3/1/', 'k/12/12/']
 OVER = '''() => { const w = innerWidth; return [...document.querySelectorAll('body *')].filter(n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.right > w + 1 || r.left < -1) && !n.closest('.ro,.decos,.days,.pc-rose,.mnav,.defs,.ax-sr,.sr,.skip,.pcard,.rib,.hand') ; }).slice(0, 5).map(n => n.tagName.toLowerCase() + '.' + String(n.className.baseVal || n.className).split(' ').join('.') + ' ' + Math.round(n.getBoundingClientRect().left) + '..' + Math.round(n.getBoundingClientRect().right)); }'''
 problems = []
 with server(), sync_playwright() as pw:

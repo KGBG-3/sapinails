@@ -27,9 +27,10 @@ body{overflow-x:visible}                 /* a body that scrolls by itself would 
 
 /* the opening */
 .hero{position:relative;--sbg:var(--bg)}
-.hero h1{position:relative;z-index:4;display:flex;flex-direction:column;align-items:flex-start;margin:0;text-align:start}
-.hero h1 em{font-style:normal;line-height:.74;padding-top:.05em}
+.hello{position:relative;z-index:4;display:flex;flex-direction:column;align-items:flex-start;margin:0;text-align:start}
+.hello em{font-style:normal;line-height:.74;padding-top:.05em}
 .say{z-index:4}
+.say h1{margin:0;font-family:var(--font-display);font-weight:500;color:var(--ink);text-wrap:balance}
 .say p{margin:0;color:var(--ink-2);text-wrap:pretty}
 .say p i{font-style:normal}
 .say .btn-line{background:rgba(255,250,251,.5)}
@@ -123,12 +124,13 @@ body{overflow-x:visible}                 /* a body that scrolls by itself would 
   .tryon .hold::before{content:"";display:block;height:var(--hy)}
   .tryon .stand{position:sticky;top:var(--hdr);height:var(--a)}
   .hero{height:var(--H);padding-top:calc(var(--hdr) + var(--air))}
-  .hero h1{height:var(--h1);padding-inline-start:var(--side)}
-  .hero h1 span{font-size:calc(66 * var(--t));line-height:1.06}
-  .hero h1 em{font-size:calc(150 * var(--t));margin-right:calc(9 * var(--p))}
+  .hello{height:var(--h1);padding-inline-start:var(--side)}
+  .hello span{font-size:calc(66 * var(--t));line-height:1.06}
+  .hello em{font-size:calc(150 * var(--t));margin-right:calc(9 * var(--p))}
   .say{position:absolute;top:calc(var(--hy) + .025 * var(--w));right:var(--side);width:var(--col)}
-  .say p{font-size:max(14.5px,15.6 * var(--t));line-height:1.38}
-  .say p::before{content:"";float:left;width:max(0px,var(--col) + var(--side) - 176 * var(--t));height:calc(20 * var(--t))}          /* the first line makes room for the tail of the p in Sapir */
+  .say h1{font-size:max(17.5px,min(21 * var(--t),var(--col) / 7.2));line-height:1.1}
+  .say p{font-size:max(14.5px,15.6 * var(--t));line-height:1.36;margin-top:calc(5 * var(--p))}
+  .say::before{content:"";float:left;width:max(0px,var(--col) + var(--side) + 4px - 160 * var(--t));height:calc(20 * var(--t))}          /* the first line makes room for the tail of the p in Sapir */
   .say .btn{display:flex;min-height:max(46px,50 * var(--p));padding:0 8px;font-size:max(15.5px,17 * var(--p));margin-top:calc(12 * var(--p))}
   .say .btn+.btn{margin-top:calc(9 * var(--p))}
   .rib{position:absolute;z-index:5;left:-3vw;right:-3vw;bottom:calc(24 * var(--p));height:calc(56 * var(--p));transform:rotate(-2.4deg)}
@@ -210,16 +212,17 @@ body{overflow-x:visible}                 /* a body that scrolls by itself would 
     --lx:max(8px,var(--edge) - 30px);
     --gap:max(24px,min(56px,3.6 * var(--vw)));
   }
-  .say,.pick,.shelf,.box,.hero h1{margin-left:calc(var(--lx) + var(--w) + var(--gap));margin-right:max(40px,var(--edge) + 40px)}
+  .say,.pick,.shelf,.box,.hello{margin-left:calc(var(--lx) + var(--w) + var(--gap));margin-right:max(40px,var(--edge) + 40px)}
   .hold{position:absolute;inset:0 auto 0 var(--lx);width:var(--w);z-index:3}
   .stand{position:sticky;top:calc(var(--hdr) + 12px);height:min(640px,var(--H) - var(--hdr) - 12px);margin-top:calc(var(--hdr) + 12px)}          /* its lower part hangs out below, and melts into the page where the sets end */
   .tryon{padding-bottom:110px}
   .tryon::after{content:"";position:absolute;z-index:3;inset:auto 0 0;height:150px;background:linear-gradient(rgba(247,218,226,0),var(--bg) 82%);pointer-events:none}
   .hero{height:var(--H);max-height:900px;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--hdr) - 20px) 0 96px}
-  .hero h1 span{font-size:clamp(46px,min(7.4 * var(--vw),12.5 * var(--H) / 100),104px);line-height:1.06}
-  .hero h1 em{font-size:clamp(110px,min(17.5 * var(--vw),30 * var(--H) / 100),250px);margin-right:12px;padding-bottom:.21em}
+  .hello span{font-size:clamp(46px,min(7.4 * var(--vw),12.5 * var(--H) / 100),104px);line-height:1.06}
+  .hello em{font-size:clamp(110px,min(17.5 * var(--vw),30 * var(--H) / 100),250px);margin-right:12px;padding-bottom:.21em}
   .say{display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:relative}
-  .say p{flex:1 1 100%;font-size:clamp(17px,1.6 * var(--vw),21px);line-height:1.55;max-width:28em}
+  .say h1{flex:1 1 100%;font-size:clamp(25px,2.7 * var(--vw),36px);line-height:1.12}
+  .say p{flex:1 1 100%;font-size:clamp(17px,1.5 * var(--vw),20px);line-height:1.5;max-width:30em;margin-bottom:4px}
   .say .btn{min-height:56px;font-size:18px}
   .say .hero-link{flex:1 1 100%}
   .rib{position:absolute;z-index:5;left:-2vw;right:-2vw;bottom:6px;height:64px;transform:rotate(-1.4deg)}
@@ -287,6 +290,6 @@ html.ax-contrast .alts a{border:2px solid #000;background:#fff}
 html.ax-contrast .box{background:#5E0A31;box-shadow:none;border:2px solid #000}
 html.ax-contrast #spin{background:#fff;color:#000;border-color:#000;text-shadow:none;box-shadow:none}
 @media (max-width:639.98px){html[data-ax-size="2"] :is(.say .btn-rose,.alts) svg{display:none}}
-html.ax-font .hero h1{justify-content:center}
-html.ax-font .hero h1 em{padding:0;line-height:1.1;margin-right:0}
+html.ax-font .hello{justify-content:center}
+html.ax-font .hello em{padding:0;line-height:1.1;margin-right:0}
 html.ax-font .tile b,html.ax-font .alts a{letter-spacing:-.02em}

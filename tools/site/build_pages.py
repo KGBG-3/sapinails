@@ -7,10 +7,11 @@ When the site changes (for example a measuring or advertising tool is added), up
 These are drafts written without a lawyer; have a lawyer read them.
 Run from the repository root:  python3 tools/site/build_pages.py
 """
-import pathlib, urllib.parse
+import pathlib, sys, urllib.parse
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import seo
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BASE = 'https://sapinails.co.il'
 UPDATED = '15 בנובמבר 2026'
 UPDATED_BY_PAGE = {'privacy': '29 בנובמבר 2026'}   # a page whose text changed later than the others
 VER, CSS_VER = '1', '3'            # assets/fonts.css + site.css + site.js, assets/card.css
@@ -250,20 +251,8 @@ def page(folder, title, desc, body):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{title} · sapinails.il</title>
-<meta name="description" content="{desc}">
-<meta name="theme-color" content="#FAE9EE">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="sapinails.il">
-<meta property="og:locale" content="he_IL">
-<meta property="og:title" content="{title} · sapinails.il">
-<meta property="og:description" content="{desc}">
-<meta property="og:url" content="{BASE}/{folder}/">
-<meta property="og:image" content="{BASE}/og/home.jpg?v=2">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+{seo.head(folder + '/', title + ' · sapinails.il', desc)}<meta name="theme-color" content="#FAE9EE">
+<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/fonts.css?v={VER}">
 <link rel="stylesheet" href="../assets/card.css?v={CSS_VER}">
