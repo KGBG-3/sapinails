@@ -22,9 +22,9 @@ SHARE_IMAGE = f'{SITE}/og/studio.jpg?v=1'
 SHARE_ALT = 'הידיים של ספיר: ציפורניים ארוכות בלבן חלבי עם פפיונים קטנים ופנינים'
 
 # A photo's file name is one of the things Google Images goes by, so it says what is in the photo.
-# w16 -> img/baby-pink-nails-glitter-tips-1080.webp
+# w16 -> img/w16-baby-pink-nails-glitter-tips-1080.webp   (the short name first, so the page's script finds a photo by it)
 PHOTOS = {
-    'sapir': 'sapir-milky-white-nails-bows',
+    'sapir': 'milky-white-nails-bows',
     'w01': 'long-milky-white-nails',
     'w02': 'red-gel-nails',
     'w03': 'pastel-ghost-nails-glitter',
@@ -54,7 +54,7 @@ def photo(name, width=None):
     """The address of a photo file, from the site's root. Without a width: the largest."""
     w = width or widths(name)[-1]
     if w not in widths(name): raise SystemExit(f'{name}: no file {w} wide, only {widths(name)}')
-    return f'img/{PHOTOS[name]}-{w}.webp'
+    return f'img/{name}-{PHOTOS[name]}-{w}.webp'
 
 
 def srcset(name):
@@ -115,8 +115,10 @@ def treatments(page):
 
 def gallery(page):
     """The work photos on the home page: [(address of the large file, description)]."""
-    return [(m.group(2), html.unescape(m.group(1))) for m in
-            re.finditer(r'<button type="button" class="ph has-img zoom"[^>]*aria-label="הגדלה: ([^"]*)"><img src="([^"]*)"', page)]
+    works = [(m.group(2), html.unescape(m.group(1))) for m in
+             re.finditer(r'<button type="button" class="ph has-img zoom"[^>]*aria-label="הגדלה: ([^"]*)"><img src="([^"]*)"', page)]
+    if len(works) < 10: raise SystemExit(f'seo.gallery found {len(works)} work photos on the home page: the markup of the gallery changed, update the pattern')
+    return works
 
 
 def home_ld(page):
@@ -137,7 +139,7 @@ def home_ld(page):
             'founder': {'@type': 'Person', 'name': 'ספיר', 'jobTitle': 'טכנאית ציפורניים'},
             'sameAs': [INSTAGRAM],
             'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'מחירון', 'itemListElement': offers_ld(rows)},
-            'potentialAction': {'@type': 'ReserveAction', 'name': 'קביעת תור', 'target': {'@type': 'EntryPoint', 'urlTemplate': f'{SITE}/book/', 'inLanguage': 'he',
+            'potentialAction': {'@type': 'ReserveAction', 'name': 'קביעת תור', 'target': {'@type': 'EntryPoint', 'urlTemplate': f'{SITE}/book/',
                                 'actionPlatform': ['https://schema.org/DesktopWebPlatform', 'https://schema.org/MobileWebPlatform']}},
         },
         {'@type': 'WebSite', '@id': f'{SITE}/#website', 'url': home, 'name': NAME, 'alternateName': OTHER_NAMES, 'inLanguage': 'he', 'publisher': {'@id': studio}},

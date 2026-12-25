@@ -62,6 +62,9 @@ css = sub(css, '''.gal{columns:2;column-gap:14px}
 }
 ''')
 
+# ---------- the words people search for are also in the text about Sapir ----------
+body = sub(body, 'טכנאית ציפורניים, עם קליניקה פרטית וקטנה בתל אביב. אני מקבלת לקוחה אחת בכל פעם, כדי שכל טיפול יקבל את מלוא הזמן ותשומת הלב.',
+           'טכנאית ציפורניים, עם קליניקה פרטית וקטנה בתל אביב. אני עושה לק ג׳ל, בניית ציפורניים, מניקור ועיצובים, ומקבלת לקוחה אחת בכל פעם, כדי שכל טיפול יקבל את מלוא הזמן ותשומת הלב.')
 # ---------- booking buttons go to the booking page ----------
 wa_btn = re.compile(r'<a class="btn btn-rose( hdr-cta)?" href="' + re.escape(WA_HELLO) + r'" target="_blank" rel="noopener noreferrer">(.*?)</a>', re.S)
 found = wa_btn.findall(body)
@@ -158,18 +161,17 @@ for f, v in meta['fingers'].items():
                    f'.{f}.f i{{background-size:{sW / w * 100:.3f}% {sH / h * 100:.3f}%;background-position:{v["sx"] / (sW - w) * 100:.3f}% 0}}')
 HAND_CSS = (HAND_DIR / 'hand.css').read_text(encoding='utf-8').replace('{{FINGERS}}', '\n'.join(fingers))
 name = dict(SETS)
-# class "deco": pictures that only decorate. It keeps them out of the sitemap, and tells check_seo.py that they need no description
 up = lambda f, n: f'<i class="u {f}" style="background-image:url(img/hand/up_{n}.webp)"></i>'
 FINGERS = [('thumb', 'אגודל'), ('index', 'אצבע'), ('middle', 'אמה'), ('ring', 'קמיצה'), ('pinky', 'זרת')]
 part = {
     'CAL': CAL,
-    'HAND': f'<div class="hand"><img class="deco shade" src="img/hand/shade.webp" width="304" height="521" alt=""><img class="deco" src="img/hand/hand.webp" width="{hW}" height="{hH}" alt="">'
+    'HAND': f'<div class="hand"><img class="shade" src="img/hand/shade.webp" width="304" height="521" alt=""><img src="img/hand/hand.webp" width="{hW}" height="{hH}" alt="">'
             + ''.join(f'<div class="f {f}"><i style="background-image:url(img/hand/on_{BASE}.webp)"></i></div>' for f, _ in reversed(FINGERS)) + '</div>',
-    'NOW': f'<div class="now"><small>על היד עכשיו</small><b>{name[BASE]}</b><button type="button" data-work="{BASE}"><img class="deco" src="img/hand/th_{BASE}.webp" width="44" height="44" alt=""><span>לצילום המקורי</span></button>'
+    'NOW': f'<div class="now"><small>על היד עכשיו</small><b>{name[BASE]}</b><button type="button" data-work="{BASE}"><img src="img/hand/th_{BASE}.webp" width="44" height="44" alt=""><span>לצילום המקורי</span></button>'
            '<a class="btn btn-rose" href="book/">לקביעת תור</a></div>',
-    'TILES': ''.join(f'<button class="tile" type="button" data-set="{n}" aria-pressed="{str(n == BASE).lower()}"><span class="fan"><img class="deco" src="img/hand/one_{n}.webp" width="168" height="408" alt="" loading="lazy" decoding="async">'
+    'TILES': ''.join(f'<button class="tile" type="button" data-set="{n}" aria-pressed="{str(n == BASE).lower()}"><span class="fan"><img src="img/hand/one_{n}.webp" width="168" height="408" alt="" loading="lazy" decoding="async">'
                      f'{up("ring", n)}{up("middle", n)}{up("index", n)}</span><b>{t}</b></button>' for n, t in SETS),
-    'RIBBON': ''.join(f'<span>{t}</span><img class="deco" src="img/hand/one_{n}.webp" width="17" height="41" alt="">' for t, n in RIBBON) * 4,
+    'RIBBON': ''.join(f'<span>{t}</span><img src="img/hand/one_{n}.webp" width="17" height="41" alt="">' for t, n in RIBBON) * 4,
     'REELS': ''.join(f'<div class="reel"><div class="glass"><div class="rs"><div class="cell">{up(f, BASE)}</div></div></div><span>{t}</span></div>' for f, t in FINGERS),
     'WA_PHOTO': 'https://api.whatsapp.com/send?phone=972543439530&amp;text=' + urllib.parse.quote('היי ספיר, יש לי תמונה של עיצוב שאני רוצה'),
 }
