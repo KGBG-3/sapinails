@@ -40,7 +40,7 @@ for path, file in {**FOUND, **INFO_PAGES}.items():
         for u in [at['src']] + [x.split()[0] for x in at.get('srcset', '').split(',') if x.strip()]:
             check((REPO / file).parent.joinpath(u.split('?')[0]).resolve().is_file(), f'{file}: missing photo {u}')
             check(not re.search(r'/(w\d\d|sapir)-\d+\.', u), f'{file}: {u} has no describing name (PHOTOS in tools/site/seo.py)')
-        work = any(f'/{name}-' in at['src'] for name in seo.PHOTOS.values())   # a photo of Sapir's work; a drawing may have an empty description
+        work = any(f'/{name}-{slug}-' in at['src'] for name, slug in seo.PHOTOS.items())   # a photo of Sapir's work; a drawing may have an empty description
         check('alt' in at and (len(at['alt']) >= 12 or not work), f'{file}: no description for {at["src"]}')
         check(at.get('width') and at.get('height'), f'{file}: no width and height for {at["src"]}')
 for file in HIDDEN:

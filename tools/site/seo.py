@@ -22,9 +22,9 @@ SHARE_IMAGE = f'{SITE}/og/studio.jpg?v=1'
 SHARE_ALT = 'הידיים של ספיר: ציפורניים ארוכות בלבן חלבי עם פפיונים קטנים ופנינים'
 
 # A photo's file name is one of the things Google Images goes by, so it says what is in the photo.
-# w16 -> img/baby-pink-nails-glitter-tips-1080.webp
+# w16 -> img/w16-baby-pink-nails-glitter-tips-1080.webp   (the short name first, so the page's script finds a photo by it)
 PHOTOS = {
-    'sapir': 'sapir-milky-white-nails-bows',
+    'sapir': 'milky-white-nails-bows',
     'w01': 'long-milky-white-nails',
     'w02': 'red-gel-nails',
     'w03': 'pastel-ghost-nails-glitter',
@@ -54,7 +54,7 @@ def photo(name, width=None):
     """The address of a photo file, from the site's root. Without a width: the largest."""
     w = width or widths(name)[-1]
     if w not in widths(name): raise SystemExit(f'{name}: no file {w} wide, only {widths(name)}')
-    return f'img/{PHOTOS[name]}-{w}.webp'
+    return f'img/{name}-{PHOTOS[name]}-{w}.webp'
 
 
 def srcset(name):
