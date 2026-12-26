@@ -2,7 +2,7 @@
 
   hand.webp      the hand itself; the arm fades out      shade.webp      the soft shadow behind it
   on_<set>.webp  the five nails, cut to their places     up_<set>.webp   the same nails standing upright, for the machine and the shelf on a computer
-  one_<set>.webp the nail that shows the set on the shelf of a phone       th_<set>.webp   a small round of the real photo
+  one_<set>.webp the nail that shows the set on the shelf of a phone, and in the ribbon
   meta.json      where every piece goes; tools/site/build_site.py turns it into the page's styles
 
   python3 tools/hand/export.py w17         one new set. The places stay as they are, so nothing else changes
@@ -64,6 +64,5 @@ if __name__ == '__main__':
             rgb, a, (x0, y0, x1, y1) = nail(w, f, at=(300, 794, 0, 59 * {'thumb': 1.06, 'pinky': .92}.get(f, 1.0), 0, 1.0, .47)); X0, Y0 = 300 - UW // 2, 794 - 394
             a0, a1, b0, b1 = max(x0, X0), min(x1, X0 + UW), max(y0, Y0), min(y1, Y0 + UH)
             U[b0 - Y0:b1 - Y0, i * UW + a0 - X0:i * UW + a1 - X0] = rgb[b0 - y0:b1 - y0, a0 - x0:a1 - x0]; V[b0 - Y0:b1 - Y0, i * UW + a0 - X0:i * UW + a1 - X0] = a[b0 - y0:b1 - y0, a0 - x0:a1 - x0]
-        i = ORDER.index(FACE.get(w, 'middle')) * UW; ph = cv2.imread(str(ROOT / f'img/{w}-640.jpg')); k = min(ph.shape[:2]); y, x = (ph.shape[0] - k) // 2, (ph.shape[1] - k) // 2
-        cv2.imwrite(str(OUT / f'th_{w}.webp'), cv2.resize(ph[y:y + k, x:x + k], (144, 144), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 82])
-        print(w, 'on the hand', n, 'upright', save(f'up_{w}.webp', U, V, 88), 'one', save(f'one_{w}.webp', U[:, i:i + UW], V[:, i:i + UW], 88), 'photo', (OUT / f'th_{w}.webp').stat().st_size, flush=True)
+        i = ORDER.index(FACE.get(w, 'middle')) * UW
+        print(w, 'on the hand', n, 'upright', save(f'up_{w}.webp', U, V, 88), 'one', save(f'one_{w}.webp', U[:, i:i + UW], V[:, i:i + UW], 88), flush=True)

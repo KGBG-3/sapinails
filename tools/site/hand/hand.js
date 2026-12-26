@@ -32,7 +32,7 @@
     const kinds = [...new Set(FG.map(f => now[f]))], id = kinds.length === 1 ? kinds[0] : '', name = id ? NAME[id] : 'מיקס אישי';
     $$('.now').forEach(e => {
       $('b', e).textContent = name; const b = $('button', e); b.hidden = !id;
-      if (id) { b.dataset.work = id; $('img', b).src = `${IMG}th_${id}.webp`; }
+      if (id) b.dataset.work = id;
     });
     $$('.tile').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.set === id)));
     if (!busy) $$('.reel .rs').forEach((e, i) => { e.innerHTML = `<div class="cell">${u(FG[i], now[FG[i]])}</div>`; });
