@@ -50,6 +50,8 @@
 .svc .nm{display:block;font-family:var(--font-hand);font-size:19px;line-height:1.3}
 .svc .meta{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
 .svc .pr{flex:none;font-family:var(--font-display);font-weight:500;font-size:23px;color:var(--accent-hover);font-variant-numeric:tabular-nums}
+.svc-note{margin:12px 4px 0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.svc-note span{display:inline-block;text-wrap:balance}   /* where one line is not enough, it breaks between the two sentences */
 
 .picked{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:16px;background:var(--accent-soft);color:var(--ink);font-weight:700;font-size:15.5px}
 .picked span{min-width:0}
@@ -349,8 +351,10 @@ function renderService() {
   }
   sec.classList.remove('done');
   if (!S.services.length) { box.innerHTML = '<p class="empty-day">כרגע אין טיפולים פתוחים לקביעה אונליין. אפשר לכתוב לספיר בוואטסאפ.</p>'; return; }
-  box.innerHTML = `<div class="svc-list" role="group" aria-label="בחירת טיפול">${S.services.map(s =>
-    `<button type="button" class="svc" data-act="service" data-id="${esc(s.id)}"><span><span class="nm">${esc(s.name)}</span><span class="meta">${fmtDur(s.minutes)}</span></span><span class="pr">${fmtPrice(s.price)}</span></button>`).join('')}</div>`;
+  // add-ons cost extra: said once, beside the prices, and not on every add-on. Not said to a client who comes for her gift
+  const note = !S.gift && S.services.some(s => s.price != null);
+  box.innerHTML = `<div class="svc-list" role="group" aria-label="בחירת טיפול"${note ? ' aria-describedby="svcNote"' : ''}>${S.services.map(s =>
+    `<button type="button" class="svc" data-act="service" data-id="${esc(s.id)}"><span><span class="nm">${esc(s.name)}</span><span class="meta">${fmtDur(s.minutes)}</span></span><span class="pr">${fmtPrice(s.price)}</span></button>`).join('')}</div>${note ? '<p class="svc-note" id="svcNote"><span>המחיר לפני תוספות.</span> <span>פרנץ׳, ציורים ואבנים בתשלום נוסף.</span></p>' : ''}`;
 }
 function renderTime(at) {   // at: where the strip of days was scrolled to, when only the chosen day changes
   const sec = $('#stTime');
@@ -418,7 +422,7 @@ function scrollDays(el, how, smooth) {
 /* the free days that are hidden further left; none when they all fit without the sign */
 function daysAhead() {
   const { strip, left, z, sign } = stripBox();
-  const past = x => [...strip.querySelectorAll('.day:not(.off)')].filter(d => d.getBoundingClientRect().left < left + x * z - 2);
+  const past = x => [...strip.querySelectorAll('.day:not(.off)')].filter(d => d.getBoundingClientRect().left < left + x * z - 1.5);
   return past(0).length ? past(sign) : [];
 }
 function moreDays() {

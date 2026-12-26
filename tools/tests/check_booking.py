@@ -2,6 +2,7 @@
 what the page sends with and without the box "no invitations", what the client is told, what happens when the
 server does not know the field or is down, and that the box works from the keyboard and passes the axe checker.
 Also the strip of days: the sign for free days further left, the shake of a full day, the keyboard and the screen reader.
+And the line under the treatments that says that add-ons cost extra.
 Run:  python3 tools/tests/check_booking.py   (add a folder name to keep screenshots there)"""
 import sys, pathlib, datetime, json, re, zoneinfo
 from playwright.sync_api import sync_playwright
@@ -258,6 +259,40 @@ with server(), sync_playwright() as pw:
     ctx, pg = open_strip(keep=[])
     check('no free day: she is sent to WhatsApp', 'אין שעות פנויות לטיפול הזה' in pg.locator('#timeBody').inner_text() and pg.locator('#timeBody a.btn').count() == 1 and not pg.errs, pg.errs)
     ctx.close()
+
+    print('11. add-ons cost extra: said once, under the treatments, and with no sums')
+    NOTE = 'המחיר לפני תוספות. פרנץ׳, ציורים ואבנים בתשלום נוסף.'
+    def treatments(w=390, query='', ax=None):
+        ctx = b.new_context(viewport={'width': w, 'height': 844}, device_scale_factor=2 if SHOTS else 1, locale='he-IL', timezone_id='Asia/Jerusalem')
+        mock_backend(ctx)
+        ctx.add_init_script("try { localStorage.setItem('sapinails.notice', '1'); %s } catch (e) {}" % (f"localStorage.setItem('sapinails.ax', JSON.stringify({json.dumps(ax)}));" if ax else ''))
+        pg = ctx.new_page(); pg.goto(BASE + 'book/' + query); pg.wait_for_selector('.svc'); settle(pg)
+        return ctx, pg
+    for w, ax in ((320, None), (375, None), (390, None), (440, None), (1280, None), (390, {'size': 2}), (320, {'size': 2}), (390, {'contrast': True})):
+        ctx, pg = treatments(w, ax=ax); tag = f'@{w}{" " + json.dumps(ax) if ax else ""}'
+        n = pg.evaluate("""() => { const n = document.querySelector('#svcNote'), r = n.getBoundingClientRect(), last = [...document.querySelectorAll('.svc')].pop().getBoundingClientRect(), box = document.querySelector('#stService').getBoundingClientRect();
+            return { text: n.textContent, under: r.top > last.bottom, inside: r.left > box.left && r.right < box.right && r.bottom < box.bottom, lines: [...n.children].map(e => e.getClientRects().length + ':' + Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight))), wide: document.documentElement.scrollWidth - innerWidth }; }""")
+        check(f'{tag}: the line is under the treatments and inside their box', n['text'] == NOTE and n['under'] and n['inside'] and n['wide'] <= 0, n)
+        # the smallest phone with the largest text has no room for the second sentence in one line
+        check(f'{tag}: the line breaks only between the two sentences', set(n['lines']) == {'1:1'} or (w == 320 and ax and n['lines'] == ['1:1', '1:2']), n['lines'])
+        if SHOTS: pg.locator('#stService').screenshot(path=str(SHOTS / f'11-treatments-{w}{"-" + "-".join(ax) if ax else ""}.png'))
+        ctx.close()
+    ctx, pg = treatments()
+    check('a screen reader hears it together with the name of the list', pg.locator('.svc-list').get_attribute('aria-describedby') == 'svcNote')
+    res = axe(pg, 'book/ the treatments @390'); check('axe: no violations', not res['violations'], [v['id'] for v in res['violations']])
+    pg.locator('.svc').first.click(); pg.wait_for_selector('.slot')
+    check('it goes away when a treatment is chosen', pg.locator('#svcNote').count() == 0)
+    pg.locator('.slot').first.click(); pg.wait_for_selector('#addonsField:not([hidden])')
+    check('the add-ons themselves have no price', pg.locator('#addons .chip').count() == 3 and '₪' not in pg.locator('#addonsField').inner_text(), pg.locator('#addonsField').inner_text())
+    pg.locator('[data-act=change-service]').click(); check('and it is back with the list', pg.locator('#svcNote').inner_text() == NOTE)
+    ctx.close()
+    ctx, pg = treatments(query='?gift=1')
+    check('a client who comes for her gift does not see it', pg.locator('#giftNote').is_visible() and pg.locator('#svcNote').count() == 0 and pg.locator('.svc-list').get_attribute('aria-describedby') is None)
+    ctx.close()
+    prices = [s['price'] for s in INFO['services']]
+    for s in INFO['services']: s['price'] = None
+    ctx, pg = treatments(); check('no prices in the list, no line about them', pg.locator('.svc').count() == 4 and pg.locator('#svcNote').count() == 0); ctx.close()
+    for s, was in zip(INFO['services'], prices): s['price'] = was
     b.close()
 print('\nFAILED:' if fails else '\nALL PASSED', fails or '')
 sys.exit(1 if fails else 0)
