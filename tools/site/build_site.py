@@ -28,6 +28,12 @@ NEW_TAB = '<span class="ax-sr"> (נפתח בחלון חדש)</span>'
 VER = '1'   # for assets/fonts.css, site.css, site.js
 
 
+src = read('source.html')
+# the brush marks behind the titles of the price list and the rules, each with its own shape
+MARKS = {re.sub(r'<[^>]+>', '', t): svg for svg, t in re.findall(r'class="mark-h"[^>]*>(<svg class="mk".*?</svg>)<span>(.*?)</span>', src, re.S)}
+mark = lambda t: MARKS[re.sub(r'<[^>]+>', '', t)] + f'<span>{t}</span>'
+
+
 def sub(text, old, new, count=1):
     n = text.count(old)
     if n != count:
@@ -80,9 +86,16 @@ ABOUT_PHOTO = (f'<img src="{seo.photo("sapir")}" srcset="{seo.srcset("sapir")}" 
 TREATMENTS = [('לק ג׳ל', 'כולל מניקור', '130₪'), ('בנייה בג׳ל', 'הארכה ועיצוב צורה', '200₪'), ('מניקור', 'ללא לק', '60₪'), ('הסרה בלבד', 'ג׳ל או בנייה', '50₪')]
 EXTRAS = [('פרנץ׳', '', '10₪'), ('ציורים, אבנים וצ׳ארמס', '', 'מחיר ייקבע לפי הדוגמא'),
           ('השלמת ציפורן', 'השלמה מעל 4 ציפורניים תחושב כמחיר בנייה חדשה', '10₪ <small>לציפורן</small>'), ('הסרת עבודה ממקום אחר', '', '30₪')]
+DOTS = '<span class="dots" aria-hidden="true"></span>'
 def rows(items):
-    return ''.join(f'<div class="row"><div class="row-t"><span class="nm">{n}</span>' + (f'<span class="ds">{d}</span>' if d else '')
-                   + f'</div><span class="pr{"" if p[0].isdigit() else " soft"}">{p}</span></div>' for n, d, p in items)
+    """name, a word beside it, dots, price. A long remark goes on a line of its own; a price in words is a soft one"""
+    out = ''
+    for n, d, p in items:
+        far = len(d) > 24
+        r = (f'<div class="row{"" if p[0].isdigit() else " soft"}"><div class="row-t"><span class="nm">{n}</span>' + (f'<span class="ds">{d}</span>' if d and not far else '')
+             + f'</div>{DOTS}<span class="pr{"" if p[0].isdigit() else " soft"}">{p}</span></div>')
+        out += f'<div class="row-g">{r}<p class="row-note">{d}</p></div>' if far else r
+    return out
 
 # ---------- the hand: the opening, choosing a set, and the set machine ----------
 # To add a set: make its pictures (tools/hand/README.md), then add it here. The first five stand on the upper shelf.
@@ -124,14 +137,13 @@ part = {
     'WA_CANCEL': wa_text('היי ספיר, אשמח לבטל או לשנות תור'), 'WA_PHOTO': wa_text('היי ספיר, יש לי תמונה של עיצוב שאני רוצה'),
 }
 def fill(file):
-    t = read(file).strip()
+    t = re.sub(r'\{\{MARK (.*?)\}\}', lambda m: mark(m[1]), read(file).strip())
     for k, v in part.items(): t = t.replace('{{' + k + '}}', v)
     assert '{{' not in t, t[t.index('{{'):][:40]
     return t
 part['OPENING'], part['MACHINE'] = fill('hand/opening.html'), fill('hand/machine.html')
 
 # ---------- the header, the menu and the script come from the first design ----------
-src = read('source.html')
 body = src[src.index('<svg class="defs"'):].rstrip()
 a, b = body.index('<section class="hero"'), body.index('</footer>') + len('</footer>')
 # the h1 is in opening.html: it says what and where, in the words people search for (tools/tests/check_seo.py checks it)
@@ -163,9 +175,7 @@ body = sub(body, "behavior: reduce ? 'auto' : 'smooth'", "behavior: reduce() ? '
 # a personal card link (#k...): book the next visit
 body = sub(body, """cta.innerHTML = `<a class="btn btn-rose" href="${WA}?text=${encodeURIComponent(full ? 'היי ספיר, הכרטיסייה שלי מלאה! אשמח לקבוע את טיפול המתנה' : 'היי ספיר, אשמח לקבוע תור')}" target="_blank" rel="noopener noreferrer">""",
            """cta.innerHTML = `<a class="btn btn-rose" href="book/${full ? '?gift=1' : ''}">""")
-# the card: the same card, with the page's own type and without the brush mark. The first step already says that the link comes on WhatsApp
-body = sub(body, '<div class="pcard-eyebrow">${MARK_SVG}<span>כרטיסיית מועדון</span></div>', '<div class="pcard-eyebrow">כרטיסיית מועדון</div>')
-body, k = re.subn(r"const MARK_SVG = '.*?';\n", '', body); assert k == 1
+# the first step already says that the link to the card comes on WhatsApp
 body = sub(body, "cta.innerHTML = '<p>הלינק לכרטיסייה האישית שלך נשלח בוואטסאפ אחרי כל טיפול.</p>';", "cta.innerHTML = '';")
 MENU_JS = r"""/* an open dialog (the menu, the photo viewer) keeps the keyboard inside it, and the page behind it is switched off */
 const trapTab = (box, e) => {
@@ -221,7 +231,7 @@ function priceRows(list) {
     const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(s.name || '');
     const nm = m ? m[1] : s.name, ds = DESC[s.id] || (m ? m[2] : '');
     const pr = s.price == null ? '<span class="pr soft">לפי התאמה</span>' : `<span class="pr">${Number(s.price).toLocaleString('he-IL')}₪</span>`;
-    return `<div class="row"><div class="row-t"><span class="nm">${escH(nm)}</span>${ds ? `<span class="ds">${escH(ds)}</span>` : ''}</div>${pr}</div>`;
+    return `<div class="row"><div class="row-t"><span class="nm">${escH(nm)}</span>${ds ? `<span class="ds">${escH(ds)}</span>` : ''}</div><span class="dots" aria-hidden="true"></span>${pr}</div>`;
   }).join('');
 }
 /* a screen reader hears each price list as a list */

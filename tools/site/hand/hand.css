@@ -62,7 +62,8 @@ html[data-ax-size="2"]{--z:1.3}
 .tile:focus-visible{outline-offset:1px}
 .alts{display:flex;justify-content:flex-start;gap:26px}
 .alts a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
-.shelf-note{margin:0;color:var(--ink-2);font-size:15px;line-height:1.45}
+.shelf-lead,.shelf-note{margin:0}
+.shelf-note{color:var(--ink-2);font-size:15px;line-height:1.45}
 
 /* the machine: made of what the shelf is made of */
 .box{position:relative;z-index:6;background:var(--bg-2)}
@@ -99,7 +100,8 @@ html[data-ax-size="2"]{--z:1.3}
 
   /* the opening fills one screen. The hand starts under the name, and when the page moves it stops under the header */
   .tryon{
-    --shelf:calc(290 * var(--p) + 2.4 * var(--f) + 44px);
+    --lead:calc(27 * var(--p));                                               /* the line above the shelf */
+    --shelf:calc(290 * var(--p) + 2.4 * var(--f) + 44px + var(--lead));
     --a:calc(var(--H) - var(--hdr) - var(--shelf));                           /* the room for the hand once the shelf is up */
     --w:min(.995 * var(--a),86 * var(--vw));
     --h1:calc(188.5 * var(--t));
@@ -142,6 +144,7 @@ html[data-ax-size="2"]{--z:1.3}
   .now .btn{display:flex;width:100%;min-height:max(46px,50 * var(--p));margin-top:calc(8 * var(--p));padding:0 6px;font-size:max(15.5px,16.5 * var(--p))}
   .shelf{padding:calc(12 * var(--p)) var(--m) 0;border-radius:calc(28 * var(--p)) calc(28 * var(--p)) 0 0;box-shadow:0 -16px 28px -20px rgba(143,47,84,.55)}
   .shelf>*{max-width:calc(560 * var(--p));margin-inline:auto}
+  .shelf-lead{height:var(--lead);padding-top:calc(3 * var(--p));font-size:min(16 * var(--p),(100 * var(--vw) - 2 * var(--m)) / 22.8);line-height:1.3;font-weight:600;color:var(--ink)}
   .tiles{row-gap:calc(4 * var(--p))}
   .tile{gap:calc(6 * var(--p));padding:calc(12 * var(--p)) 0 calc(7 * var(--p));border-radius:calc(18 * var(--p))}
   .tile b{font-size:var(--f)}
@@ -172,14 +175,15 @@ html[data-ax-size="2"]{--z:1.3}
   #spin{width:calc(96 * var(--p));height:calc(96 * var(--p));font-size:calc(24 * var(--p))}
 
   @media (max-height:700px){
-    .say{top:calc(var(--hy) + 2px)}
+    .say{top:calc(var(--hy) - 8px)}
     .say p i{display:none}                                                   /* the end of the sentence, where it would push the buttons onto the thumb */
-    .say .btn{min-height:44px;margin-top:9px}
-    .say .btn+.btn{margin-top:7px}
+    .say .btn{min-height:44px;margin-top:8px}
+    .say .btn+.btn{margin-top:6px}
   }
   @media (max-height:600px){.say .btn+.btn{display:none}}
+  @media (max-width:339px){.tryon{--lead:42px}.shelf-lead{font-size:14px;text-wrap:balance}}
   /* on a shorter or a very narrow screen the booking button stands beside the thumb and not above it */
-  @media (min-aspect-ratio:11/20),(max-width:339px){
+  @media (min-aspect-ratio:53/100),(max-width:399px) and (min-aspect-ratio:51/100),(max-width:339px){
     .tryon,.mach{--bk:max(106px,112 * var(--p));--w:min(.995 * var(--a),86 * var(--vw),(100 * var(--vw) - var(--side) - var(--bk) - 10px) / .9525)}
     .now .btn{width:var(--bk);margin-top:calc(12 * var(--p))}
   }
@@ -213,7 +217,7 @@ html[data-ax-size="2"]{--z:1.3}
   .track img{width:15px;margin:0 22px}
   .pick{padding-top:104px;scroll-margin-top:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
   .pick h2{font-size:var(--h2);text-align:start}
-  .pick .text{margin:0}
+  .pick .text{margin:0;text-wrap:balance}
   .now{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;justify-items:start;gap:0 clamp(16px,2.4 * var(--vw),32px);margin-top:10px}
   .now small{font-size:16px;line-height:1.3}
   .now b{grid-area:2/1;font-size:clamp(24px,2.4 * var(--vw),30px);white-space:nowrap}
@@ -270,4 +274,6 @@ html.ax-font .hello{justify-content:center}
 html.ax-font .hello em{padding:0;line-height:1.1;margin-right:0}
 html.ax-font .tile b{letter-spacing:-.02em}
 /* large text on a phone: the words beside the hand stay above the thumb */
-@media (max-width:639.98px){html[data-ax-size] .say h1{font-size:max(15px,var(--col) / 7.2)}html[data-ax-size="2"] .say p i{display:none}}
+@media (max-width:639.98px){html[data-ax-size] .say h1{font-size:max(15px,var(--col) / 7.2)}html[data-ax-size="2"] .say p i{display:none}
+  html[data-ax-size="2"] :is(.tryon,.mach){--bk:106px;--w:min(.995 * var(--a),86 * var(--vw),(100 * var(--vw) - var(--side) - var(--bk) - 10px) / .9525)}
+  html[data-ax-size="2"] .say{top:calc(var(--hy) - 6px)}html[data-ax-size="2"] .now .btn{width:var(--bk)}}
